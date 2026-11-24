@@ -1,0 +1,23 @@
+A paz do Senhor, equipe!
+
+Começamos a fase de testes da *Secretaria INJ*, o novo sistema de secretaria das nossas congregações: membros, batismos, casamentos, apresentação de crianças, células, visitantes, agenda, EBD, departamentos e estatísticas.
+
+👉 Link: https://carlosjhcinj.github.io/secretaria-inj/
+
+Como fazer:
+1. Abra o link no celular e no computador.
+2. Faça o *Tour guiado* que abre na primeira vez (dá para repetir pelo botão no alto).
+3. Siga o roteiro de testes que vai em anexo.
+4. Relate cada problema no formato: TELA / APARELHO / O QUE FIZ / O QUE ACONTECEU / O QUE EU ESPERAVA / PRINT.
+
+Importante:
+• Os dados são de exemplo. Pode cadastrar e lançar à vontade.
+• O que vocês lançarem some ao recarregar a página. É normal nesta fase.
+• *Não coloquem nomes, telefones nem documentos de membros reais.*
+
+Prazo para devolver as observações: ___/___
+
+"Tudo, porém, seja feito com decência e ordem." (1 Coríntios 14:40)
+
+Deus abençoe!
+Bispo Carlos J. Hernández
