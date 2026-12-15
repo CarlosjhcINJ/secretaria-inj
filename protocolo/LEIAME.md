@@ -1,0 +1,65 @@
+# Protocolo de Entrega da Congregação — versão livre
+
+Igreja do Nome de Jesus · Região Centro-Sul · Secretaria Regional
+
+Formulário web para a transferência pastoral, em duas etapas:
+
+1. **Pré-entrega** (seções 1 a 8): o pastor que sai preenche até 30 dias antes da Despedida.
+2. **Conferência** (seção 9): no dia, a diretoria confere com o pastor que recebe, o secretário e o tesoureiro locais.
+
+A seção 10 (Resumo) calcula o semáforo de saúde administrativa, lista as pendências para o novo pastor e gera o PDF.
+
+Base normativa: Regulamento Interno INJ, Art. 14, § 65 (entrega da igreja em dia), § 80 (envios até o dia 5) e § 100 (bens do inventário).
+
+## Arquivos
+
+| Arquivo | O que é |
+|---|---|
+| `index.html` | O sistema inteiro: HTML, CSS e JavaScript num só arquivo. A logo da INJ está embutida. |
+| `vendor/jspdf.umd.min.js` | Gerador de PDF (jsPDF 2.5.1). |
+| `vendor/jspdf.plugin.autotable.min.js` | Tabelas do PDF (jspdf-autotable 3.8.2). |
+| `logo-inj.png` | Logo da INJ, caso queiram trocar ou reutilizar. |
+
+Não há build nem dependências para instalar. É só abrir o `index.html` no navegador ou colocar a pasta em qualquer servidor web (Apache, Nginx, GitHub Pages, hospedagem comum).
+
+## Onde ficam os dados
+
+**Rascunho do pastor:** salvo automaticamente no navegador (`localStorage`, chave `inj-protocolo`).
+
+**Base da Secretaria:** no começo do `<script>`, procure `const API_URL=''`.
+
+- **Vazio (padrão):** a base fica no próprio navegador (chave `inj-base-protocolos`). Serve só para testar, porque cada computador vê apenas o que salvou.
+- **Com endereço:** o sistema usa a API da equipe. Exemplo: `const API_URL='https://secretaria.inj.org.br/api';`
+
+### O que a API precisa ter
+
+```
+GET  {API_URL}/protocolos          -> 200, JSON: lista de protocolos [ {...}, {...} ]
+PUT  {API_URL}/protocolos/{pid}    -> grava ou substitui o protocolo (corpo JSON)
+```
+
+- `pid` é o identificador único de cada protocolo, gerado pelo formulário.
+- Guardem o JSON inteiro como veio (uma coluna JSON ou um documento no MongoDB/Firestore já resolve).
+- Campos úteis para listar e filtrar: `pid`, `id.cong` (congregação), `id.sai`, `id.entra`, `id.posse`, `etapa` (`pre` ou `conf`), `saude` (0 a 100), `salvo` (data ISO).
+- Se a página e a API estiverem em domínios diferentes, liberem CORS para GET e PUT.
+- **Segurança:** a seção 7 (Situação pastoral) é confidencial. A API deve exigir login, e só a diretoria e o secretário regional devem poder ler a lista.
+
+## Código de envio (WhatsApp)
+
+O botão "Copiar código de envio" gera um texto `INJPROT1:` + o JSON do protocolo em Base64 (UTF-8). Em "Base da Secretaria → Importar", o secretário cola esse texto e o protocolo abre no formulário. Isso funciona mesmo sem servidor.
+
+## Como editar
+
+Tudo fica no fim do `index.html`, dentro de `<script>`:
+
+- `ESTAT`, `LIVROS`, `OFERTAS`, `CONTAS`, `CONTAB`, `DEPS`, `QUICK`: listas de campos. Para acrescentar uma oferta, um livro ou um item rápido do inventário, basta editar a lista.
+- `scores()`: regras do semáforo por área (pesos em pontos, total de 100 por área).
+- `autoPend()`: regras das pendências automáticas.
+- `makePdf()`: montagem do PDF.
+- Cores: no topo do `<style>` (`--blue`, `--gold`).
+
+Verde: 80% ou mais. Amarelo: 50% a 79%. Vermelho: menos de 50%.
+
+## Próximo passo sugerido
+
+Integrar como módulo "Transferência" dentro da Secretaria INJ, usando a mesma API e o mesmo login dos secretários.
