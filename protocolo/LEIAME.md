@@ -11,6 +11,11 @@ A seção 10 (Resumo) calcula o semáforo de saúde administrativa, lista as pen
 
 Base normativa: Regulamento Interno INJ, Art. 14, § 65 (entrega da igreja em dia), § 80 (envios até o dia 5) e § 100 (bens do inventário).
 
+## Onde está publicado
+
+- Endereço: https://carlosjhcinj.github.io/secretaria-inj/protocolo/
+- Repositório: CarlosjhcINJ/secretaria-inj, pasta `protocolo/` (GitHub Pages, ramo main). Cada commit no main publica sozinho em 1 ou 2 minutos.
+
 ## Arquivos
 
 | Arquivo | O que é |
