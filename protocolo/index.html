@@ -540,7 +540,7 @@ const msg=t=>{$('#msg').textContent=t};
 const API_URL='';
 /* GAS_URL: endereço do app da Web do Google Apps Script (planilha "Base — Protocolos de Entrega").
    Os pastores enviam sem chave; só quem tem a chave da Secretaria lista os protocolos. Ver apps-script/LEIA.md */
-const GAS_URL='';
+const GAS_URL='https://script.google.com/macros/s/AKfycbwYYKlxGVNz8J_-HxaBfZD002eOBOF8hpqB1xdvi-NJA3UuetaSjJI2Yk37Jiz91nl7/exec';
 const KEYK='inj-chave-secretaria';let chave='';try{chave=localStorage.getItem(KEYK)||''}catch(e){}
 let sub=null,subErr=null;
 const snap=a=>({docs:a.map(x=>({data:()=>x}))});
