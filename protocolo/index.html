@@ -317,6 +317,10 @@ td input,td select{min-height:40px;padding:7px 9px}
 .pl small{color:var(--mute);display:block}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .msg{margin-top:10px;font-size:15px;color:var(--mute)}
+.envst{margin:4px 0 0;font-weight:700;padding:10px 14px;border-radius:10px}
+.envst.no{background:color-mix(in srgb,var(--bad) 13%,transparent);color:var(--bad)}
+.envst.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.keyrow{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:6px 0 14px}.keyrow label{flex:1 1 220px}
 </style>
 <section class="sec" id="s-res">
  <div class="card">
@@ -342,12 +346,13 @@ td input,td select{min-height:40px;padding:7px 9px}
   <h2>Salvar e enviar</h2>
   <label class="ck"><input type="checkbox" id="incConf">Incluir a situação pastoral (confidencial) no PDF</label>
   <div class="acts">
-   <button class="prim" id="bSave">Salvar na base da Secretaria</button>
+   <button class="prim" id="bSave">Enviar à Secretaria</button>
    <button class="gold" id="bPdf">Baixar PDF</button>
    <button class="ghost" id="bCode">Copiar código de envio</button>
    <button class="ghost" id="bNew">Novo protocolo</button>
   </div>
-  <p class="msg" id="msg">Sem acesso à base? Copie o código de envio e mande por WhatsApp ao Secretário Regional. Ele cola na Base da Secretaria.</p>
+  <p class="envst" id="envSt"></p>
+  <p class="msg" id="msg">Quando terminar, toque em “Enviar à Secretaria”. Pode enviar de novo depois de corrigir: o protocolo é atualizado, não duplicado.</p>
  </div>
 </section>
 
@@ -362,8 +367,10 @@ td input,td select{min-height:40px;padding:7px 9px}
 <section id="base">
  <div class="card">
   <h2>Base da Secretaria</h2>
+  <div class="keyrow" id="keyRow"><label>Chave da Secretaria<input type="password" id="chave" autocomplete="current-password"></label><button class="prim" id="bChave">Entrar</button></div>
   <p class="lead" id="baseInfo">Carregando a base…</p>
   <div class="bars" id="baseBars"></div>
+  <p class="lead" style="margin-top:10px">Para revisar: toque em “Abrir”. Pode corrigir qualquer campo e, no dia da entrega, preencher a Conferência (seção 9). Depois toque em “Enviar à Secretaria”: o mesmo protocolo é atualizado, sem duplicar.</p>
   <div class="scroll" style="margin-top:16px"><table class="stack"><thead><tr><th>Congregação</th><th>Sai → Entra</th><th>Posse</th><th>Etapa</th><th>Saúde</th><th></th></tr></thead><tbody id="baseRows"></tbody></table></div>
  </div>
  <div class="card">
@@ -495,6 +502,7 @@ function refresh(){
  $('#difCaixa').textContent=(S.cf.notas||S.cf.moedas||S.cf.banco)?`Declarado: ${brl(T.caixa)} em caixa e ${brl(T.banco)} no banco. Contado: ${brl(cc)} e ${brl(num(S.cf.banco))}. Diferença: ${brl(cc+num(S.cf.banco)-T.saldo)}.`:'Preencha a contagem para ver a diferença com o declarado.';
  if(cur===STEPS.length-1)renderRes(R,T)}
 function renderRes(R,T){
+ envSt();
  const g=R.geral;$('#gNum').textContent=g==null?'–':g+'%';const a=$('#gArc');a.setAttribute('stroke-dasharray',`${g||0} 100`);a.setAttribute('stroke',col(g));
  const ap=apto();$('#apto').className='apto '+(ap?'ok':'no');$('#apto').textContent=ap?(S.nc.excecao&&!(S.nc.tes==='sim'&&S.nc.betel==='sim')?'Apta por exceção do Conselho':'Apta para entrega'):'Ainda não apta: faltam os Nada Consta';
  $('#bars').innerHTML=AREAS.map(([k,l])=>`<div class="bar"><span>${l}</span><div class="tr"><div class="fl" style="width:${R[k]??0}%;background:${col(R[k])}"></div></div><span class="v">${R[k]==null?'—':R[k]+'%'}</span></div>`).join('');
@@ -530,10 +538,18 @@ const msg=t=>{$('#msg').textContent=t};
      PUT  {API_URL}/protocolos/{pid}  -> grava um protocolo (JSON no corpo)
    Ver LEIAME.md. */
 const API_URL='';
+/* GAS_URL: endereço do app da Web do Google Apps Script (planilha "Base — Protocolos de Entrega").
+   Os pastores enviam sem chave; só quem tem a chave da Secretaria lista os protocolos. Ver apps-script/LEIA.md */
+const GAS_URL='';
+const KEYK='inj-chave-secretaria';let chave='';try{chave=localStorage.getItem(KEYK)||''}catch(e){}
 let sub=null,subErr=null;
 const snap=a=>({docs:a.map(x=>({data:()=>x}))});
 async function loadList(){try{const r=await fetch(API_URL+'/protocolos');if(!r.ok)throw 0;sub&&sub(snap(await r.json()))}catch(e){subErr&&subErr(e)}}
+async function loadGas(){if(!chave){subErr&&subErr('semchave');return}try{const r=await fetch(GAS_URL+'?action=list&key='+encodeURIComponent(chave));const j=await r.json();if(!j.ok)throw j.erro||'erro';sub&&sub(snap(j.protocolos||[]))}catch(e){subErr&&subErr(e)}}
 function makeStore(){
+ if(GAS_URL)return{
+  doc:()=>({set:async o=>{const r=await fetch(GAS_URL,{method:'POST',body:JSON.stringify({doc:o})});const j=await r.json();if(!j.ok)throw new Error(j.erro||'erro');if(chave)loadGas()}}),
+  collection:()=>({onSnapshot:(cb,err)=>{sub=cb;subErr=err;loadGas()}})};
  if(API_URL)return{
   doc:p=>({set:async o=>{const r=await fetch(API_URL+'/'+p,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});if(!r.ok)throw new Error(r.status);loadList()}}),
   collection:()=>({onSnapshot:(cb,err)=>{sub=cb;subErr=err;loadList()}})};
@@ -541,13 +557,16 @@ function makeStore(){
  return{doc:p=>({set:async o=>{const a=rd().filter(x=>x.pid!==o.pid);a.push(o);localStorage.setItem(K,JSON.stringify(a));sub&&sub(snap(a))}}),
   collection:()=>({onSnapshot:cb=>{sub=cb;cb(snap(rd()))}})}}
 db=makeStore();
-db.collection('protocolos').onSnapshot(s=>{baseDocs=s.docs.map(x=>x.data());renderBase()},()=>{$('#baseInfo').textContent='Nao foi possivel ler a base no servidor.'});
+$('#keyRow').style.display=GAS_URL?'':'none';
+db.collection('protocolos').onSnapshot(s=>{baseDocs=s.docs.map(x=>x.data());renderBase()},e=>{baseDocs=[];renderBase();$('#baseInfo').textContent=e==='semchave'?'Digite a chave da Secretaria para ver os protocolos enviados pelos pastores.':e==='chave'?'Chave incorreta. Confira com o Bispo Missionário.':'Não foi possível ler a base agora. Verifique a internet e tente de novo.'});
+$('#bChave').onclick=()=>{chave=$('#chave').value.trim();try{localStorage.setItem(KEYK,chave)}catch(e){}$('#baseInfo').textContent='Carregando…';loadGas()};
 const etapaTxt={rascunho:'Rascunho',pre:'Pré-entrega',conf:'Conferido'};
 function renderBase(){
  if(!db)return;
+ if(GAS_URL&&!chave){$('#baseRows').innerHTML='';$('#baseBars').innerHTML='';$('#baseInfo').textContent='Digite a chave da Secretaria para ver os protocolos enviados pelos pastores.';return}
  const docs=[...baseDocs].sort((a,b)=>(b.salvo||'').localeCompare(a.salvo||''));
  $('#baseInfo').textContent=docs.length?`${docs.length} protocolo(s) na base. Toque em “Abrir” para ver ou conferir.`:'Nenhum protocolo salvo ainda.';
- if(!API_URL)$('#baseInfo').textContent+=' Atenção: por enquanto a base fica guardada só neste aparelho, até o servidor ficar pronto.';
+ if(!API_URL&&!GAS_URL)$('#baseInfo').textContent+=' Atenção: por enquanto a base fica guardada só neste aparelho, até o servidor ficar pronto.';
  $('#baseBars').innerHTML=docs.slice(0,18).map(d=>{const g=d.saude;return`<div class="bar"><span>${esc(d.id?.cong||'Sem nome')}</span><div class="tr"><div class="fl" style="width:${g??0}%;background:${col(g)}"></div></div><span class="v">${g==null?'—':g+'%'}</span></div>`}).join('');
  $('#baseRows').innerHTML=docs.map(d=>`<tr><td>${esc(d.id?.cong||'—')}</td><td>${esc(d.id?.sai||'?')} → ${esc(d.id?.entra||'?')}</td><td>${esc(fd(d.id?.posse))}</td><td><span class="st">${esc(etapaTxt[d.etapa]||d.etapa||'')}</span></td><td style="color:${col(d.saude)};font-weight:700">${d.saude==null?'—':esc(d.saude)+'%'}</td><td><button class="ghost" data-open="${esc(d.pid)}">Abrir</button></td></tr>`).join('')}
 $('#baseRows').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(!b)return;const d=baseDocs.find(x=>x.pid===b.dataset.open);if(d){load(d);view(false);go(STEPS.length-1)}});
@@ -556,7 +575,9 @@ $('#bSave').onclick=async()=>{
  if(!db){msg('A base não está disponível aqui. Use “Copiar código de envio” e mande ao Secretário Regional.');return}
  if(!S.id.cong){msg('Preencha o nome da congregação antes de salvar.');go(0);return}
  S.etapa=(S.cf.data||S.cf.decisao)?'conf':'pre';S.salvo=new Date().toISOString();S.saude=scores().geral;
- try{await db.doc('protocolos/'+S.pid).set(JSON.parse(JSON.stringify(S)));persist();msg(`Salvo na base da Secretaria às ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}.`)}catch(err){msg('Não foi possível salvar na base (sem permissão de escrita). Use o código de envio.')}};
+ msg('Enviando…');$('#bSave').disabled=true;
+ try{await db.doc('protocolos/'+S.pid).set(JSON.parse(JSON.stringify(S)));S.enviado=new Date().toISOString();persist();envSt();msg(GAS_URL?'Protocolo enviado à Secretaria. Se corrigir algo, envie de novo.':'Salvo na base deste aparelho.')}catch(err){msg('Não foi possível enviar agora (sem internet?). Tente de novo ou use “Copiar código de envio” e mande pelo WhatsApp.')}finally{$('#bSave').disabled=false}};
+function envSt(){const e=$('#envSt');if(!GAS_URL&&!API_URL){e.className='envst';e.textContent='';return}if(S.enviado){const d=new Date(S.enviado);e.className='envst ok';e.textContent='✓ Enviado à Secretaria em '+d.toLocaleDateString('pt-BR')+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}else{e.className='envst no';e.textContent='Este protocolo ainda NÃO foi enviado à Secretaria.'}}
 const enc=o=>'INJPROT1:'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 const dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.trim().replace(/^INJPROT1:/,'')))));
 $('#bCode').onclick=async()=>{S.saude=scores().geral;const c=enc(S);try{await navigator.clipboard.writeText(c);msg('Código copiado. Cole no WhatsApp ou e-mail do Secretário Regional.')}catch(e){$('#imp').value=c;msg('Não deu para copiar automaticamente. Abra “Base da Secretaria”: o código está na caixa de importação para copiar à mão.')}};
