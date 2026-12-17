@@ -244,6 +244,13 @@ td input,td select{min-height:40px;padding:7px 9px}
    <label>Nada Consta da Associação Betel<select data-k="nc.betel"><option value=""></option><option value="sim">Emitido</option><option value="sol">Solicitado</option><option value="nao">Não solicitado</option></select></label>
    <label>Data de emissão<input type="date" data-k="nc.betelData"></label>
   </div>
+  <h3>Solicitar o Nada Consta</h3>
+  <p class="lead">Toque no botão: o WhatsApp abre com o pedido pronto para o Ir. Edvaldo Vasconcellos (Tesoureiro Regional e da Associação Betel). É só enviar.</p>
+  <div class="acts">
+   <a class="btn prim" id="ncTes" href="#" target="_blank" rel="noopener">Solicitar à Tesouraria Regional</a>
+   <a class="btn gold" id="ncBet" href="#" target="_blank" rel="noopener">Solicitar à Associação Betel</a>
+  </div>
+  <p class="msg" id="ncMsg"></p>
   <h3>Anexos enviados à Secretaria</h3>
   <div class="g">
    <label class="ck"><input type="checkbox" data-k="nc.relEnvios">Relatório de envios da Tesouraria</label>
@@ -317,6 +324,7 @@ td input,td select{min-height:40px;padding:7px 9px}
 .pl small{color:var(--mute);display:block}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .msg{margin-top:10px;font-size:15px;color:var(--mute)}
+a.btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:10px;font-weight:600;text-decoration:none}
 .envst{margin:4px 0 0;font-weight:700;padding:10px 14px;border-radius:10px}
 .envst.no{background:color-mix(in srgb,var(--bad) 13%,transparent);color:var(--bad)}
 .envst.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
@@ -500,7 +508,14 @@ function refresh(){
  $$('[data-dot]').forEach(d=>{d.className='dot '+cls(R[d.dataset.dot])});
  const cc=num(S.cf.notas)+num(S.cf.moedas);
  $('#difCaixa').textContent=(S.cf.notas||S.cf.moedas||S.cf.banco)?`Declarado: ${brl(T.caixa)} em caixa e ${brl(T.banco)} no banco. Contado: ${brl(cc)} e ${brl(num(S.cf.banco))}. Diferença: ${brl(cc+num(S.cf.banco)-T.saldo)}.`:'Preencha a contagem para ver a diferença com o declarado.';
+ ncLinks();
  if(cur===STEPS.length-1)renderRes(R,T)}
+const NC_FONE='5515996807475';
+function ncTxt(qual){const I=S.id,m=S.fin.ultEnvio?S.fin.ultEnvio.split('-').reverse().join('/'):'';
+ return ['Paz do Senhor, irmão Edvaldo.','',`Solicito o *Nada Consta da ${qual}* para a entrega da congregação, conforme o Regulamento Interno da INJ (Art. 14, § 65).`,'',
+ `*Congregação:* ${(I.cong||'').trim()}`,I.cidade?`*Cidade:* ${I.cidade.trim()}`:'',`*Pastor:* ${(I.sai||'').trim()}`,I.despedida?`*Data da Despedida:* ${fd(I.despedida)}`:'',m?`*Último mês enviado à Tesouraria:* ${m}`:'','*Motivo:* transferência pastoral','','Fico no aguardo. Deus abençoe.'].filter((l,i,a)=>l!==''||a[i-1]!=='').join('\n')}
+function ncLinks(){const ok=S.id.cong&&S.id.sai;[['#ncTes','Tesouraria Regional'],['#ncBet','Associação de Pastores Betel']].forEach(([id,q])=>{const a=$(id);a.href=ok?'https://wa.me/'+NC_FONE+'?text='+encodeURIComponent(ncTxt(q)):'#';a.style.opacity=ok?1:.5});$('#ncMsg').textContent=ok?'':'Preencha antes o nome da congregação e do pastor (seção 1).'}
+document.addEventListener('click',e=>{const a=e.target.closest('#ncTes,#ncBet');if(a&&!(S.id.cong&&S.id.sai)){e.preventDefault();go(0)}});
 function renderRes(R,T){
  envSt();
  const g=R.geral;$('#gNum').textContent=g==null?'–':g+'%';const a=$('#gArc');a.setAttribute('stroke-dasharray',`${g||0} 100`);a.setAttribute('stroke',col(g));
