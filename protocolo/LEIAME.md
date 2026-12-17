@@ -16,6 +16,13 @@ Base normativa: Regulamento Interno INJ, Art. 14, § 65 (entrega da igreja em di
 - Endereço: https://carlosjhcinj.github.io/secretaria-inj/protocolo/
 - Repositório: CarlosjhcINJ/secretaria-inj, pasta `protocolo/` (GitHub Pages, ramo main). Cada commit no main publica sozinho em 1 ou 2 minutos.
 
+## Base da Secretaria (em uso desde 17/12/2026)
+
+- A base é a planilha "Base — Protocolos de Entrega (CONFIDENCIAL)" no Drive do Bispo Missionário, uma linha por protocolo.
+- Ligação: Google Apps Script "Base Protocolos de Entrega INJ" (código em `apps-script/Codigo.gs`), publicado como app da Web. O endereço está em `GAS_URL` no `index.html`.
+- Os pastores enviam sem chave. Listar e abrir exige a chave da Secretaria, que fica só no Apps Script (nunca no repositório).
+- Se a equipe criar a API própria do servidor, preencha `API_URL` e deixe `GAS_URL` vazio.
+
 ## Arquivos
 
 | Arquivo | O que é |

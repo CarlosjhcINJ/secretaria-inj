@@ -15,7 +15,7 @@ const CAB = ['pid', 'Congregação', 'Pastor que sai', 'Quem assume', 'Posse', '
 const PEDACO = 45000; // limite seguro por célula
 
 function aba_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = SpreadsheetApp.openById('ID_DA_PLANILHA'); // ID da planilha "Base — Protocolos de Entrega"
   let sh = ss.getSheetByName(ABA);
   if (!sh) {
     sh = ss.insertSheet(ABA);

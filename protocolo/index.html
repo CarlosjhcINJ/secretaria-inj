@@ -575,7 +575,7 @@ $('#bSave').onclick=async()=>{
  if(!db){msg('A base não está disponível aqui. Use “Copiar código de envio” e mande ao Secretário Regional.');return}
  if(!S.id.cong){msg('Preencha o nome da congregação antes de salvar.');go(0);return}
  S.etapa=(S.cf.data||S.cf.decisao)?'conf':'pre';S.salvo=new Date().toISOString();S.saude=scores().geral;
- msg('Enviando…');$('#bSave').disabled=true;
+ msg('Enviando… pode levar uns 10 segundos.');$('#bSave').disabled=true;
  try{await db.doc('protocolos/'+S.pid).set(JSON.parse(JSON.stringify(S)));S.enviado=new Date().toISOString();persist();envSt();msg(GAS_URL?'Protocolo enviado à Secretaria. Se corrigir algo, envie de novo.':'Salvo na base deste aparelho.')}catch(err){msg('Não foi possível enviar agora (sem internet?). Tente de novo ou use “Copiar código de envio” e mande pelo WhatsApp.')}finally{$('#bSave').disabled=false}};
 function envSt(){const e=$('#envSt');if(!GAS_URL&&!API_URL){e.className='envst';e.textContent='';return}if(S.enviado){const d=new Date(S.enviado);e.className='envst ok';e.textContent='✓ Enviado à Secretaria em '+d.toLocaleDateString('pt-BR')+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}else{e.className='envst no';e.textContent='Este protocolo ainda NÃO foi enviado à Secretaria.'}}
 const enc=o=>'INJPROT1:'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
