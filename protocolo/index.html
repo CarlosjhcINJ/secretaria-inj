@@ -94,6 +94,7 @@ td input,td select{min-height:40px;padding:7px 9px}
    <label>Congregação<input data-k="id.cong" placeholder="Ex.: Vila Ramos"></label>
    <label>Cidade / UF<input data-k="id.cidade" placeholder="São Paulo / SP"></label>
    <label>Distrito<input data-k="id.distrito"></label>
+   <label>Supervisor do distrito<input data-k="id.supervisor"></label>
    <label>Tipo de congregação<select data-k="id.tipo"><option value=""></option><option>Projeção</option><option>Formação</option><option>Conformada</option></select></label>
    <label>Pastor que sai<input data-k="id.sai"></label>
    <label>Pastor (ou obreiro) que entra<input data-k="id.entra"></label>
@@ -692,7 +693,7 @@ function wr(t,o={}){const z=(o.s||20)*2;
  const pr=`<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman" w:eastAsia="Times New Roman"/>${o.b?'<w:b/><w:bCs/>':''}${o.i?'<w:i/>':''}${o.c?`<w:color w:val="${o.c}"/>`:''}<w:sz w:val="${z}"/><w:szCs w:val="${z}"/></w:rPr>`;
  return String(t).split('\n').map((l,i)=>(i?`<w:r>${pr}<w:br/></w:r>`:'')+(l?`<w:r>${pr}<w:t xml:space="preserve">${xe(l)}</w:t></w:r>`:'')).join('')}
 function wp(segs,o={}){const runs=(Array.isArray(segs)?segs:[segs]).map(x=>typeof x==='string'?wr(x):wr(x.t,x)).join('');
- return`<w:p><w:pPr>${o.keep?'<w:keepNext/>':''}${o.kl?'<w:keepLines/>':''}<w:spacing w:before="${(o.bf??2)*20}" w:after="${(o.af??4)*20}" w:line="240" w:lineRule="auto"/><w:jc w:val="${o.jc||'both'}"/></w:pPr>${runs}</w:p>`}
+ return`<w:p><w:pPr>${o.keep?'<w:keepNext/>':''}${o.kl?'<w:keepLines/>':''}<w:spacing w:before="${(o.bf??0)*20}" w:after="${(o.af??12)*20}" w:line="${o.ln||276}" w:lineRule="auto"/><w:jc w:val="${o.jc||'both'}"/></w:pPr>${runs}</w:p>`}
 async function makeAta(){
  const I=S.id,C=S.cf||{},T=totals(),L='____________________',SL='______________________________';
  const B=[];const p=(s,o)=>B.push(wp(s,o));
@@ -760,7 +761,7 @@ async function makeAta(){
  if(liv.length)pend.unshift('Abrir ou atualizar: '+lista(liv)+'.');
  const resp=entra?(encE?'do encarregado':'do pastor que assume'):'de quem assume';
  if(pend.length){p([bl('Pendências.'),` Ficam acordadas, sob responsabilidade ${resp}${adm?', com o acompanhamento do pastor administrador':''}, até ____ / ____ / ________:`],{keep:true});
-  pend.forEach((t,i)=>p(`${i+1}. ${t.replace(/\.?$/,'.')}`,{af:2,kl:true}))}
+  pend.forEach((t,i)=>p(`${i+1}. ${t.replace(/\.?$/,'.')}`,{af:6,kl:true}))}
  else p([bl('Pendências.'),' Não há pendências registradas.']);
  // decisão, declaração, observações
  const X=c=>c?'(X)':'( )';
@@ -773,10 +774,11 @@ async function makeAta(){
  p(`${cidade||SL}, ${dt?`${dt.getDate()} de ${MESES[dt.getMonth()]} de ${dt.getFullYear()}`:'____ de ____________ de ________'}.`);
  // assinaturas em duas colunas
  p({t:'ASSINATURAS',b:true,c:GOLDW,s:22},{bf:14,keep:true,jc:'left'});
- const sg=[[pres,'Bispo Missionário'],['','Secretário da Região'],[sai,'Pastor que entrega'],[entra,'Pastor que recebe']];
- const cell=x=>`<w:tc><w:tcPr><w:tcW w:w="4819" w:type="dxa"/></w:tcPr>${x?wp([{t:'__________________________',s:16},'\n',{t:(x[0]||'').trim()||'Nome: ____________________',b:true,s:16},'\n',{t:x[1],s:16},'\n',{t:'RG/RNE: ______________',s:16}],{bf:12,af:0,jc:'left'}):'<w:p/>'}</w:tc>`;
+ const sg=[[pres,'Bispo Missionário'],['','Secretário da Região'],[I.supervisor,'Supervisor do Distrito'+(I.distrito?' '+I.distrito.trim():'')],[sai,'Pastor que entrega'],[entra,'Pastor que recebe']];
+ const sgp=x=>wp([{t:'__________________________',s:16},'\n',{t:(x[0]||'').trim()||'Nome: ____________________',b:true,s:16},'\n',{t:x[1],s:16},'\n',{t:'RG/RNE: ______________',s:16}],{bf:16,af:0,ln:240,jc:'left',kl:true});
+ const col=k=>`<w:tc><w:tcPr><w:tcW w:w="4819" w:type="dxa"/></w:tcPr>${sg.filter((_,i)=>i%2===k).map(sgp).join('')||'<w:p/>'}</w:tc>`;
  let tb='<w:tbl><w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="4819"/><w:gridCol w:w="4819"/></w:tblGrid>';
- for(let i=0;i<sg.length;i+=2)tb+=`<w:tr><w:trPr><w:cantSplit/></w:trPr>${cell(sg[i])}${cell(sg[i+1])}</w:tr>`;
+ tb+=`<w:tr><w:trPr><w:cantSplit/></w:trPr>${col(0)}${col(1)}</w:tr>`;
  B.push(tb+'</w:tbl>','<w:p/>');
  // logo
  const lg=$('#logo'),lsrc=lg.src,isPng=/^data:image\/png/.test(lsrc);let logo=null;
@@ -816,7 +818,7 @@ async function makePdf(){
  const kv=rows=>tbl(null,rows.filter(r=>r[1]!==''&&r[1]!=null),{columnStyles:{0:{fontStyle:'bold',cellWidth:66}},theme:'plain'});
  const para=t=>{if(!t)return;doc.setFont('helvetica','normal');doc.setFontSize(12.5);const L=doc.splitTextToSize(t,W-2*M);need(L.length*5.8+3);doc.text(L,M,y);y+=L.length*5.8+4};
  head();
- kv([['Congregação',I.cong],['Cidade / UF',I.cidade],['Distrito',I.distrito],['Tipo',I.tipo],['Pastor que sai',[I.sai,CONDS[I.condSai]].filter(Boolean).join(' · ')],['Pastor que entra',[I.entra,CONDS[I.condEntra]].filter(Boolean).join(' · ')],['Pastor administrador',[I.adm,I.admTel].filter(Boolean).join(' · ')],['Despedida',fd(I.despedida)],['Posse',fd(I.posse)],['Ata da Diretoria',[I.ata,fd(I.ataData)].filter(Boolean).join(' · ')],['Tempo na congregação',I.tempo]]);
+ kv([['Congregação',I.cong],['Cidade / UF',I.cidade],['Distrito',I.distrito],['Supervisor do distrito',I.supervisor],['Tipo',I.tipo],['Pastor que sai',[I.sai,CONDS[I.condSai]].filter(Boolean).join(' · ')],['Pastor que entra',[I.entra,CONDS[I.condEntra]].filter(Boolean).join(' · ')],['Pastor administrador',[I.adm,I.admTel].filter(Boolean).join(' · ')],['Despedida',fd(I.despedida)],['Posse',fd(I.posse)],['Ata da Diretoria',[I.ata,fd(I.ataData)].filter(Boolean).join(' · ')],['Tempo na congregação',I.tempo]]);
  h2('Resumo da saúde administrativa');
  need(60);doc.setFont('helvetica','bold');doc.setFontSize(30);const gc=R.geral==null?[154,167,184]:R.geral>=80?[47,154,79]:R.geral>=50?[224,160,0]:[210,65,47];doc.setTextColor(...gc);doc.text(R.geral==null?'–':R.geral+'%',M,y+10);doc.setFontSize(12.5);doc.setTextColor(20,32,51);doc.text(apto()?['Apta para entrega']:['Ainda não apta:','faltam os Nada Consta'],M,y+17);
  let by=y;AREAS.forEach(([k,l])=>{const v=R[k];doc.setFont('helvetica','normal');doc.setFontSize(12);doc.text(l,M+58,by+4);doc.setFillColor(232,240,250);doc.roundedRect(M+95,by,70,5,2,2,'F');if(v){const c=v>=80?[47,154,79]:v>=50?[224,160,0]:[210,65,47];doc.setFillColor(...c);doc.roundedRect(M+95,by,Math.max(4,70*v/100),5,2,2,'F')}doc.text(v==null?'—':v+'%',M+168,by+4);by+=9});y=Math.max(y+26,by)+4;
