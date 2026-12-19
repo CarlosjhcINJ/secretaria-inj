@@ -694,87 +694,91 @@ function wr(t,o={}){const z=(o.s||20)*2;
 function wp(segs,o={}){const runs=(Array.isArray(segs)?segs:[segs]).map(x=>typeof x==='string'?wr(x):wr(x.t,x)).join('');
  return`<w:p><w:pPr>${o.keep?'<w:keepNext/>':''}${o.kl?'<w:keepLines/>':''}<w:spacing w:before="${(o.bf??2)*20}" w:after="${(o.af??4)*20}" w:line="240" w:lineRule="auto"/><w:jc w:val="${o.jc||'both'}"/></w:pPr>${runs}</w:p>`}
 async function makeAta(){
- const I=S.id,C=S.cf||{},T=totals(),P=allPend(),L='____________________',SL='________________________________________';
- const V=(x,blank=L)=>{x=x==null?'':String(x).trim();return x?{t:x,b:true}:blank};
- const X=c=>c?{t:'(X)',b:true}:'( )';
- const dt=pd(C.data),hora=C.hora||'';
- const cid=(I.cidade||'').split(/\s*[\/\-–]\s*/);const cidade=cid[0]||'',uf=cid.length>1?cid.at(-1):'';
- const dd=s=>s?fd(s):'____ / ____ / ________';
- const cond=k=>CONDS[k]&&k!=='pastor'?` (${CONDS[k]})`:'';
- const area=i=>{const a=C.areas?.[i]||{};const obs=(a.obs||'').trim();
-  return wp([X(a.ok&&!obs),' Conferido sem observação   ',X(!!obs),' Conferido com observação:',obs?{t:' '+obs,b:true}:'\n'+SL])};
+ const I=S.id,C=S.cf||{},T=totals(),L='____________________',SL='______________________________';
  const B=[];const p=(s,o)=>B.push(wp(s,o));
- const h2=t=>p({t,b:true,c:GOLDW,s:22},{bf:14,keep:true,jc:'left'});
- const h3=t=>p({t,b:true,c:NAVYW},{bf:8,keep:true,jc:'left'});
- const lab=t=>({t,b:true,c:NAVYW});
- p({t:'ATA DE ENTREGA E RECEBIMENTO DA CONGREGAÇÃO',b:true,c:NAVYW,s:24},{jc:'center',af:2});
- p({t:'Igreja do Nome de Jesus · Região Centro-Sul',c:GOLDW},{jc:'center'});
- p(['Ata nº ______ / SEC-REG-CS / ',V(dt?String(dt.getFullYear()):'','20____')],{jc:'center',af:10});
- h2('1. ABERTURA');
- p(['Aos ',V(dt?String(dt.getDate()):'','______'),' dias do mês de ',V(dt?MESES[dt.getMonth()]:''),' de ',V(dt?String(dt.getFullYear()):'','____________'),', às ',V(hora,'______'),' horas, reuniram-se nas dependências da Congregação ',V(I.cong),', na cidade de ',V(cidade),' / ',V(uf,'____'),', Distrito ',V(I.distrito),', as pessoas abaixo relacionadas, para a conferência e a entrega da congregação, depois do culto de Despedida realizado em ',V(I.despedida?fd(I.despedida):'',dd('')),'.']);
- p(['Presidiu a reunião: ',V(C.diretoria,SL),', que conferiu a presença dos participantes e abriu com oração.']);
- h2('2. PRESENTES');
- const pres=[['Membro da Diretoria Regional',C.diretoria],['Membro do Conselho Missionário',C.conselho],['Pastor ou encarregado que entrega',I.sai?I.sai+cond(I.condSai):''],['Pastor ou encarregado que assume',I.entra?I.entra+cond(I.condEntra):''],['Secretário(a) local',S.lid.secNome],['Tesoureiro(a) local',S.lid.tesNome]];
- if(I.adm)pres.push(['Pastor administrador',I.adm]);
- pres.forEach(([l,v])=>p([lab(l+':'),'\n',V(v,SL)],{jc:'left',kl:true}));
- h2('3. FUNDAMENTO DA ENTREGA');
- p(['A transferência foi decidida em reunião da Diretoria da Região Centro-Sul realizada em ',V(I.ataData?fd(I.ataData):'',dd('')),' e registrada na Ata nº ',V(I.ata),'. A entrega obedece ao Regulamento Interno, Art. 14, § 65: a congregação deve ser entregue totalmente em dia, com registro atualizado de membros, inventário de bens, livros de atas, contas de serviços públicos e impostos pagos, dívidas com os fundos nacionais quitadas e relatório da Tesouraria sobre os envios, salvo exceção autorizada pelo Conselho Missionário.']);
- p(['Serviu de base para esta conferência o ',{t:'Protocolo de Entrega da Congregação',b:true},', preenchido por quem entrega (Etapa 1) e conferido hoje pelos presentes (Etapa 2). O protocolo conferido faz parte desta ata como anexo.']);
- h2('4. CONFERÊNCIA POR ÁREA');
- h3('4.1 Secretaria e livros');const E=S.sec.e||{};
- p(['Membros ativos: ',V(E.membros,'________'),'   Afastados: ',V(E.afastados,'________'),'   Batizados no último ano: ',V(E.batizados,'________')],{jc:'left'});
- const lv=S.sec.livros,lvOk=n=>{const r=lv.find(l=>l.n===n);return r&&(r.st==='atu'||r.st==='par')};
- p(['Foram entregues e conferidos: ',...LIVROS.flatMap((n,i)=>[X(lvOk(n)),' '+n.toLowerCase()+(i<LIVROS.length-1?' ':'.')])],{jc:'left'});
- const lvObs=lv.filter(l=>l.st==='par'||l.st==='nao').map(l=>`${l.n}: ${l.st==='par'?'parcial':'não tem / atrasado'}${l.obs?' ('+l.obs+')':''}`);
- if(lvObs.length)p(['Situação informada no protocolo: ',{t:lvObs.join('; ')+'.',b:true}],{jc:'left'});
- area(0);
- h3('4.2 Liderança e departamentos');
- p(['Permanecem como secretário(a) local ',V(S.lid.secNome,'______________________________'),' e como tesoureiro(a) local ',V(S.lid.tesNome,'______________________________'),'. A relação de líderes de departamentos consta do protocolo anexo.']);
- area(1);
- h3('4.3 Imóvel, contratos e casa pastoral');const IM=S.imo||{},CA=S.casa||{};
- p(['Local de culto: ',X(IM.sit==='esc'),' próprio escriturado ',X(IM.sit==='semesc'),' próprio sem escritura ',X(IM.sit==='alug'),' alugado ',X(IM.sit==='ced'),' cedido. Contrato em nome de ',V(IM.nome,'______________________________'),', com vencimento em ',V(IM.venc?fd(IM.venc):'',dd('')),'. Aluguel em dia: ',X(IM.emdia==='sim'),' sim ',X(IM.emdia==='nao'),' não ',X(IM.emdia==='na'),' não se aplica.'],{jc:'left'});
- p(['Casa pastoral: ',X(CA.sit==='igreja'),' da igreja ',X(CA.sit==='alug'),' alugada pela igreja ',X(CA.sit==='pastor'),' aluguel pago pelo pastor ',X(CA.sit==='na'),' não se aplica.'],{jc:'left'});
- p(['Foram entregues as chaves de: ',V(C.chaves,SL)],{jc:'left'});
- area(2);
- h3('4.4 Finanças');
- const cn=num(C.notas),cm=num(C.moedas),cb=num(C.banco),temC=C.notas||C.moedas||C.banco;
- p('Os valores abaixo foram contados e conferidos na presença de todos:');
- p([lab('Caixa em notas: '),V(C.notas!==undefined&&C.notas!==''?brl(cn):'','R$ ____________________'),'\n',lab('Caixa em moedas: '),V(C.moedas!==undefined&&C.moedas!==''?brl(cm):'','R$ ____________________'),'\n',lab('Saldo bancário conferido: '),V(C.banco!==undefined&&C.banco!==''?brl(cb):'','R$ ____________________'),'\n',lab('Total entregue: '),V(temC?brl(cn+cm+cb):'','R$ ____________________')],{jc:'left'});
- if(temC&&Math.abs(cn+cm+cb-T.saldo)>=0.01)p(['Diferença com o valor declarado no protocolo (',brl(T.saldo),'): ',{t:brl(cn+cm+cb-T.saldo),b:true},'.'],{jc:'left'});
- p(['Conta bancária: banco ',V(S.fin.bancoNome,'______________________'),', titular ',V(S.fin.titular,'______________________________'),'.'],{jc:'left'});
- const ult=S.fin.ultEnvio?S.fin.ultEnvio.split('-'):null,ap=S.fin.contas.filter(c=>c.st&&c.st!=='na');
- p(['Envios à Tesouraria Regional em dia até o mês de ',V(ult?MESES[+ult[1]-1]:'','______________'),' / ',V(ult?ult[0]:'','________'),' ',X(S.fin.envios==='sim'),' sim ',X(S.fin.envios==='nao'),' não. Contas de água, luz, internet e impostos: ',X(ap.length&&ap.every(c=>c.st==='dia')),' em dia ',X(ap.some(c=>c.st==='atr')),' com atraso.'],{jc:'left'});
- const dv=S.fin.dividas.filter(d=>d.cred||d.val);
- p(['Dívidas e contas a pagar que ficam registradas:','\n',dv.length?{t:dv.map(d=>`• ${d.cred||'Credor não informado'}${d.desc?' – '+d.desc:''}: ${brl(num(d.val))}${d.venc?' (vence '+fd(d.venc)+')':''}`).join('\n'),b:true}:{t:'Nenhuma dívida informada no protocolo.',b:true},'\n',lab('Total devido: '),{t:brl(T.div),b:true}],{jc:'left'});
- p(['Foram entregues: ',...CONTAB.flatMap((n,i)=>[X(S.fin.contab[i]),' '+n.toLowerCase()+(i<CONTAB.length-1?' ':'.')])],{jc:'left'});
- if((C.areas?.[3]?.obs||'').trim())p([lab('Observação da conferência: '),{t:C.areas[3].obs.trim(),b:true}],{jc:'left'});
- h3('4.5 Inventário de bens');
- p(['Foi conferido o inventário de bens datado de ',V(S.inv.data?fd(S.inv.data):'',dd('')),', com ',V(T.itens?String(T.itens):'','________'),' itens, conforme o protocolo anexo. Todos os bens nele relacionados pertencem à Igreja do Nome de Jesus (RI § 100).']);
- area(4);
- h3('4.6 Nada Consta');const N=S.nc||{};
- p(['Nada Consta da Tesouraria Regional: ',X(N.tes==='sim'),' emitido em ',V(N.tes==='sim'&&N.tesData?fd(N.tesData):'',dd('')),' ',X(N.tes!=='sim'),' pendente.'],{jc:'left'});
- p(['Nada Consta da Associação Betel: ',X(N.betel==='sim'),' emitido em ',V(N.betel==='sim'&&N.betelData?fd(N.betelData):'',dd('')),' ',X(N.betel!=='sim'),' pendente.'],{jc:'left'});
- p([X(N.excecao),' Exceção autorizada pelo Conselho Missionário, conforme ',V(N.excecao?N.excRef:'','______________________________'),'.'],{jc:'left'});
- if((C.areas?.[5]?.obs||'').trim())p([lab('Observação da conferência: '),{t:C.areas[5].obs.trim(),b:true}],{jc:'left'});
- h2('5. PENDÊNCIAS ACORDADAS');
- p('As pendências abaixo foram reconhecidas pelos presentes. Cada uma tem um responsável e um prazo:');
- const pl=P.length?P:[];
- pl.forEach((x,i)=>p([`${i+1}. `,{t:x.d,b:true},` (${x.a}${x.p==='alta'?', prioridade alta':''})`,'\n','Responsável: ______________________ Prazo: ',V(x.pr?fd(x.pr):'',dd(''))],{jc:'left',kl:true}));
- p([`${pl.length+1}. ${SL}`,'\n','Responsável: ______________________ Prazo: ',dd('')],{jc:'left'});
- h2('6. DECISÃO');
- p('Concluída a conferência, os presentes registram que a entrega foi:');
- p([X(C.decisao==='aprov'),' ',{t:'Aprovada',b:true},', sem pendências.','\n',X(C.decisao==='pend'),' ',{t:'Aprovada com pendências',b:true},', conforme o item 5.','\n',X(C.decisao==='nao'),' ',{t:'Não aprovada',b:true},', pelo seguinte motivo:','\n',SL],{jc:'left'});
- h2('7. DECLARAÇÃO DE ENTREGA E RECEBIMENTO');
- p([lab('QUEM ENTREGA:'),' eu, ',V(I.sai,'______________________________'),', declaro que entreguei a congregação, os livros, os documentos, os bens, as chaves e os valores descritos nesta ata e no protocolo anexo, e que as informações que prestei são verdadeiras.']);
- p([lab('QUEM ASSUME:'),' eu, ',V(I.entra,'______________________________'),', declaro que recebi a congregação, os livros, os documentos, os bens, as chaves e os valores descritos nesta ata e no protocolo anexo, nas condições aqui registradas, e assumo a sua administração a partir desta data.']);
- h2('8. OBSERVAÇÕES');
- const ob=[];if((C.recom||'').trim())ob.push('Recomendações ao novo pastor: '+C.recom.trim());if(I.adm)ob.push(`A congregação fica sob o acompanhamento do pastor administrador ${I.adm.trim()}.`);
- p(ob.length?[{t:ob.join('\n'),b:true},'\n',SL]:[SL,'\n',SL,'\n',SL],{jc:'left'});
- h2('9. ENCERRAMENTO');
- p('Nada mais havendo a tratar, o presidente encerrou a reunião com oração. Eu, ______________________________, lavrei a presente ata, que, lida e aprovada, vai assinada por todos os presentes.');
- p('Anexo: Protocolo de Entrega da Congregação conferido, com ______ páginas.');
- h2('ASSINATURAS');
- pres.forEach(([l,v])=>p([SL,'\n',lab(l),'\n','Nome: ',V(v,'______________________________'),'\n','RG/RNE: ______________________'],{bf:22,jc:'left',kl:true}));
+ const bl=t=>({t,b:true});
+ const U=['','um','dois','três','quatro','cinco','seis','sete','oito','nove','dez','onze','doze','treze','catorze','quinze','dezesseis','dezessete','dezoito','dezenove'],D=['','','vinte','trinta','quarenta','cinquenta','sessenta','setenta','oitenta','noventa'];
+ const ext=n=>n<20?U[n]:D[Math.floor(n/10)]+(n%10?' e '+U[n%10]:'');
+ const anoExt=y=>y>=2000&&y<2100?'dois mil'+(y%100?' e '+ext(y%100):''):String(y);
+ const lista=a=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' e '+a.at(-1);
+ const dt=pd(C.data)||pd(I.despedida);
+ const cid=(I.cidade||'').split(/\s*[\/\-–]\s*/).filter(Boolean),cidade=cid.length>1?cid.slice(0,-1).join(' ')+'/'+cid.at(-1):(cid[0]||'');
+ const encS=['cartao','licenca'].includes(I.condSai),encE=['cartao','licenca'].includes(I.condEntra);
+ const sai=(I.sai||'').trim(),entra=(I.entra||'').trim(),adm=(I.adm||'').trim(),pres=(C.diretoria||'').trim();
+ const brlN=v=>brl(num(v));
+ // título
+ p({t:'ATA DE ENTREGA DA CONGREGAÇÃO'+(I.cong?' DE '+I.cong.trim().toUpperCase():''),b:true,c:NAVYW,s:24},{jc:'center',af:2});
+ p({t:'Igreja do Nome de Jesus · Região Centro-Sul',c:GOLDW},{jc:'center',af:2});
+ p(['Ata nº ______ / SEC-REG-CS / ',dt?String(dt.getFullYear()):'20____'],{jc:'left'});
+ // abertura
+ const quando=dt?(dt.getDate()===1?'Ao primeiro dia':`Aos ${ext(dt.getDate())} dias`)+` do mês de ${MESES[dt.getMonth()]} de ${anoExt(dt.getFullYear())}`:'Aos ______ dias do mês de ____________ de ________';
+ p([`${quando}, às ${C.hora?C.hora.replace(':','h'):'______'} horas, depois do culto de Despedida, reuniram-se na Congregação ${(I.cong||'').trim()} da Igreja do Nome de Jesus${cidade?', em '+cidade:''}${I.distrito?', Distrito '+I.distrito.trim():''}, tendo como presidente ${pres||SL}, os abaixo assinados, para conferir e registrar a entrega da congregação.`]);
+ // fundamento
+ const conduz=entra?`${entra}${encE?`, como encarregado (${CONDS[I.condEntra].toLowerCase()})`:''}`:SL;
+ p([bl('Fundamento.'),` Por decisão da Diretoria da Região Centro-Sul, registrada na Ata ${I.ata?I.ata.trim():L}, de ${I.ataData?fd(I.ataData):'____ / ____ / ________'}, ${sai||SL} deixa a condução da congregação, que passa a ${conduz}${adm?`, sob a supervisão do pastor administrador ${adm}`:''}. A entrega segue o Regulamento Interno, Art. 14, § 65, e tem como base o Protocolo de Entrega preenchido por quem entrega e conferido nesta reunião, que fica anexo a esta ata.`]);
+ // situação entregue
+ const sit=[],E=S.sec.e||{};
+ const mem=[E.membros&&`${E.membros} membros ativos`,E.afastados&&`${E.afastados} afastados`,E.frequencia&&`frequência média de ${E.frequencia} pessoas`].filter(Boolean);
+ if(mem.length)sit.push(`A congregação tem ${lista(mem)}.`);
+ const ART={'Registro de membros':'o registro de membros','Registro de batismos':'o registro de batismos','Livro de atas':'o livro de atas','Apresentação de crianças':'o registro de apresentação de crianças','Atas de casamento':'as atas de casamento','Fichas e cartões de membros':'as fichas e cartões de membros'};
+ const emdia=S.sec.livros.filter(l=>l.st==='atu').map(l=>ART[l.n]||l.n.toLowerCase());
+ if(emdia.length){const t=lista(emdia);sit.push(t.charAt(0).toUpperCase()+t.slice(1)+(emdia.length>1||/^as /.test(emdia[0])?' estão em dia.':' está em dia.'))}
+ const IM=S.imo||{},CA=S.casa||{},CT2={esc:'com contrato escrito',verb:'com contrato verbal',nao:'sem contrato'};
+ if(IM.sit){const m={esc:'próprio, escriturado',semesc:'próprio, sem escritura',ced:'cedido',nao:null}[IM.sit];
+  if(IM.sit==='nao')sit.push('A congregação não tem local de culto.');
+  else if(IM.sit==='alug')sit.push(`O local de culto é alugado${IM.valor?' por '+brlN(IM.valor)+' mensais':''}${IM.emdia==='sim'?', em dia':IM.emdia==='nao'?', com aluguel atrasado':''}${CT2[IM.contrato]?', '+CT2[IM.contrato]:''}${IM.venc?' que vence em '+fd(IM.venc):''}.`);
+  else sit.push(`O local de culto é ${m}.`)}
+ if(CA.sit&&CA.sit!=='na'){if(CA.sit==='igreja')sit.push('A casa pastoral é da igreja.');
+  else sit.push(`A casa pastoral ${CA.sit==='alug'?'é alugada pela igreja':'tem o aluguel pago pelo pastor'}${CA.valor?' por '+brlN(CA.valor)+' mensais':''}${CA.emdia==='sim'?', em dia':CA.emdia==='nao'?', com aluguel atrasado':''}${CT2[CA.contrato]?', '+CT2[CA.contrato]:''}.`)}
+ const F=S.fin,fp=[];
+ if(F.envios==='sim'){const u=F.ultEnvio?F.ultEnvio.split('-'):null;fp.push(`os envios à Tesouraria Regional estão em dia${u?` até ${MESES[+u[1]-1]} de ${u[0]}`:''}`)}else if(F.envios==='nao')fp.push('os envios à Tesouraria Regional não estão em dia');
+ const ap=F.contas.filter(c=>c.st&&c.st!=='na');
+ if(ap.length){const atr=ap.filter(c=>c.st==='atr').map(c=>c.n.toLowerCase());fp.push(atr.length?`há contas atrasadas (${lista(atr)})`:'as contas de serviços e impostos estão pagas')}
+ const dv=F.dividas.filter(d=>d.cred||d.val);
+ fp.push(dv.length?`há dívidas declaradas no total de ${brl(T.div)}`:'não há dívidas declaradas');
+ if(fp.length){const t=lista(fp);sit.push(t.charAt(0).toUpperCase()+t.slice(1)+'.')}
+ if(S.inv.itens.length)sit.push(`O inventário${S.inv.data?' de '+fd(S.inv.data):''} tem ${T.itens} itens, que pertencem à Igreja do Nome de Jesus (RI § 100).`);
+ const N=S.nc||{};
+ if(N.tes==='sim'&&N.betel==='sim')sit.push(`Os Nada Consta da Tesouraria Regional e da Associação Betel foram emitidos${N.tesData&&N.tesData===N.betelData?' em '+fd(N.tesData):N.tesData||N.betelData?` em ${fd(N.tesData)||'—'} e ${fd(N.betelData)||'—'}, respectivamente`:''}.`);
+ else{const nc=(q,v,d)=>v==='sim'?`o Nada Consta da ${q} foi emitido${d?' em '+fd(d):''}`:`o Nada Consta da ${q} está pendente`;const t=lista([nc('Tesouraria Regional',N.tes,N.tesData),nc('Associação Betel',N.betel,N.betelData)]);sit.push(t.charAt(0).toUpperCase()+t.slice(1)+(N.excecao?`, com exceção autorizada pelo Conselho Missionário${N.excRef?' ('+N.excRef.trim()+')':''}.`:'.'))}
+ p([bl('Situação entregue.'),' '+(sit.join(' ')||'Conforme o protocolo anexo.')]);
+ // valores e chaves
+ const temCx=(C.notas??'')!==''||(C.moedas??'')!=='',cx=num(C.notas)+num(C.moedas),temBc=(C.banco??'')!=='';
+ let vc=`Foram contados e entregues ${temCx?brl(cx):'R$ ____________'} em caixa e conferido o saldo bancário de ${temBc?brlN(C.banco):'R$ ____________'}${F.bancoNome?` (${F.bancoNome.trim()}${F.titular?', titular '+F.titular.trim():''})`:''}.`;
+ if(temCx||temBc){const dif=cx+num(C.banco)-T.saldo;if(Math.abs(dif)>=0.01)vc+=` Há diferença de ${brl(dif)} em relação ao valor declarado no protocolo (${brl(T.saldo)}).`}
+ vc+=` Foram entregues as chaves de ${(C.chaves||'').trim()||SL}.`;
+ p([bl('Valores e chaves.'),' '+vc]);
+ // pendências (agrupadas)
+ const P=allPend(),pend=[],liv=[],nom=[];
+ P.forEach(x=>{let m;
+  if(!x.auto){pend.push(x.d.trim()+(x.pr?` (prazo ${fd(x.pr)})`:''));return}
+  if((m=x.d.match(/^(?:Atualizar|Completar): (.+)$/)))liv.push((ART[m[1]]||m[1].toLowerCase()).replace(/^(o|as) /,''));
+  else if((m=x.d.match(/^Nomear (.+)$/)))nom.push(m[1]);
+  else if((m=x.d.match(/^Departamento sem líder: (.+)$/)))nom.push('líder de '+m[1]);
+  else pend.push(x.d);});
+ if(nom.length)pend.unshift('Nomear '+lista(nom)+'.');
+ if(liv.length)pend.unshift('Abrir ou atualizar: '+lista(liv)+'.');
+ const resp=entra?(encE?'do encarregado':'do pastor que assume'):'de quem assume';
+ if(pend.length){p([bl('Pendências.'),` Ficam acordadas, sob responsabilidade ${resp}${adm?', com o acompanhamento do pastor administrador':''}, até ____ / ____ / ________:`],{jc:'left',keep:true});
+  pend.forEach((t,i)=>p(`${i+1}. ${t.replace(/\.?$/,'.')}`,{jc:'left',af:2,kl:true}))}
+ else p([bl('Pendências.'),' Não há pendências registradas.']);
+ // decisão, declaração, observações
+ const X=c=>c?'(X)':'( )';
+ p([bl('Decisão.'),` A entrega foi ${X(C.decisao==='aprov')} aprovada ${X(C.decisao==='pend')} aprovada com as pendências acima ${X(C.decisao==='nao')} não aprovada.`]);
+ p([bl('Declaração.'),` ${sai||SL} declara que entregou a congregação, os livros, os bens, as chaves e os valores aqui descritos. ${entra||SL} declara que os recebeu nas condições registradas e assume a condução da congregação a partir desta data.`]);
+ const ob=[];AREAS.forEach(([k,l],i)=>{const o=(C.areas?.[i]?.obs||'').trim();if(o)ob.push(`${l}: ${o.replace(/\.?$/,'.')}`)});
+ if((C.recom||'').trim())ob.push('Recomendações ao novo pastor: '+C.recom.trim().replace(/\.?$/,'.'));
+ if(ob.length)p([bl('Observações.'),' '+ob.join(' ')]);
+ p(`Nada mais havendo a tratar, a reunião foi encerrada com oração. Eu, ${SL}, lavrei a presente ata, que, lida e aprovada, vai assinada pelos presentes.`);
+ p(`${cidade||SL}, ${dt?`${dt.getDate()} de ${MESES[dt.getMonth()]} de ${dt.getFullYear()}`:'____ de ____________ de ________'}.`,{jc:'left'});
+ // assinaturas em duas colunas
+ p({t:'ASSINATURAS',b:true,c:GOLDW,s:22},{bf:14,keep:true,jc:'left'});
+ const sg=[[pres,'Diretoria Regional'],[C.conselho,'Conselho Missionário'],[sai,(encS?'Encarregado':'Pastor')+' que entrega'],[entra,(encE?'Encarregado':'Pastor')+' que assume'],[S.lid.secNome,'Secretário(a) local'],[S.lid.tesNome,'Tesoureiro(a) local']];
+ if(adm)sg.push([adm,'Pastor administrador']);
+ const cell=x=>`<w:tc><w:tcPr><w:tcW w:w="4819" w:type="dxa"/></w:tcPr>${x?wp([{t:'__________________________',s:16},'\n',{t:(x[0]||'').trim()||'Nome: ____________________',b:true,s:16},'\n',{t:x[1],s:16},'\n',{t:'RG/RNE: ______________',s:16}],{bf:12,af:0,jc:'left'}):'<w:p/>'}</w:tc>`;
+ let tb='<w:tbl><w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="4819"/><w:gridCol w:w="4819"/></w:tblGrid>';
+ for(let i=0;i<sg.length;i+=2)tb+=`<w:tr><w:trPr><w:cantSplit/></w:trPr>${cell(sg[i])}${cell(sg[i+1])}</w:tr>`;
+ B.push(tb+'</w:tbl>','<w:p/>');
  // logo
  const lg=$('#logo'),lsrc=lg.src,isPng=/^data:image\/png/.test(lsrc);let logo=null;
  if(isPng){logo=ub64(lsrc.split(',')[1].replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''))}
@@ -796,7 +800,7 @@ $('#bAta').onclick=async()=>{
  let blob;try{blob=await makeAta()}catch(e){msg('Não foi possível gerar a ata. Tente de novo.');return}
  const name=`Ata de Entrega - ${(S.id.cong||'congregacao').replace(/[^\p{L}\p{N} _-]/gu,'')}.docx`;
  const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),4000);
- msg(S.cf.data||S.cf.decisao?'Ata pronta, já preenchida com os dados do protocolo. Abra no Word ou no Pages, confira, imprima e colha as assinaturas.':'Ata gerada com os dados da pré-entrega. A Conferência (seção 9) ainda não foi preenchida, por isso a data, os valores contados e a decisão ficaram em branco.')};
+ msg(S.cf.data||S.cf.decisao?'Ata pronta, em forma de minuta e já preenchida com os dados do protocolo. Abra no Word ou no Pages, confira, imprima e colha as assinaturas.':'Ata gerada com os dados da pré-entrega. A Conferência (seção 9) ainda não foi preenchida, por isso os valores contados, as chaves e a decisão ficaram em branco.')};
 
 /* ---------- PDF ---------- */
 const lib=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});

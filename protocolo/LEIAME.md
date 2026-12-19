@@ -65,8 +65,8 @@ PUT  {API_URL}/protocolos/{pid}    -> grava ou substitui o protocolo (corpo JSON
 
 ## Ata de entrega preenchida (desde 19/12/2026)
 
-- No Resumo, "Gerar ata de entrega (Word)" baixa a Ata de Entrega e Recebimento no modelo da Secretaria, com a logo da INJ, já preenchida com os dados do protocolo e da Conferência (seção 9).
-- O que o protocolo não tem fica em branco para preencher à mão: número da ata, quem lavra, responsáveis das pendências e RG/RNE.
+- No Resumo, "Gerar ata de entrega (Word)" baixa a Ata de Entrega em forma de minuta (resumo de 2 a 3 páginas, texto corrido como a Ata de Embu das Artes de 19/12/2026): abertura, fundamento, situação entregue, valores e chaves, pendências agrupadas, decisão, declaração e assinaturas em duas colunas. Leva a logo da INJ e sai preenchida com os dados do protocolo e da Conferência (seção 9).
+- O que o protocolo não tem fica em branco para preencher à mão: número da ata, quem lavra, prazo das pendências e RG/RNE.
 - Campos novos para a ata: "Data da reunião da Diretoria" (seção 1) e "Chaves entregues" (seção 9).
 - O arquivo .docx é montado no próprio navegador (função `makeAta()`), sem biblioteca externa. Abre no Word e no Pages.
 
