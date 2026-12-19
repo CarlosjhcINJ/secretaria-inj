@@ -709,7 +709,7 @@ async function makeAta(){
  // título
  p({t:'ATA DE ENTREGA DA CONGREGAÇÃO'+(I.cong?' DE '+I.cong.trim().toUpperCase():''),b:true,c:NAVYW,s:24},{jc:'center',af:2});
  p({t:'Igreja do Nome de Jesus · Região Centro-Sul',c:GOLDW},{jc:'center',af:2});
- p(['Ata nº ______ / SEC-REG-CS / ',dt?String(dt.getFullYear()):'20____'],{jc:'left'});
+ p(['Ata nº ______ / SEC-REG-CS / ',dt?String(dt.getFullYear()):'20____']);
  // abertura
  const quando=dt?(dt.getDate()===1?'Ao primeiro dia':`Aos ${ext(dt.getDate())} dias`)+` do mês de ${MESES[dt.getMonth()]} de ${anoExt(dt.getFullYear())}`:'Aos ______ dias do mês de ____________ de ________';
  p([`${quando}, às ${C.hora?C.hora.replace(':','h'):'______'} horas, depois do culto de Despedida, reuniram-se na Congregação ${(I.cong||'').trim()} da Igreja do Nome de Jesus${cidade?', em '+cidade:''}${I.distrito?', Distrito '+I.distrito.trim():''}, tendo como presidente ${pres||SL}, os abaixo assinados, para conferir e registrar a entrega da congregação.`]);
@@ -759,8 +759,8 @@ async function makeAta(){
  if(nom.length)pend.unshift('Nomear '+lista(nom)+'.');
  if(liv.length)pend.unshift('Abrir ou atualizar: '+lista(liv)+'.');
  const resp=entra?(encE?'do encarregado':'do pastor que assume'):'de quem assume';
- if(pend.length){p([bl('Pendências.'),` Ficam acordadas, sob responsabilidade ${resp}${adm?', com o acompanhamento do pastor administrador':''}, até ____ / ____ / ________:`],{jc:'left',keep:true});
-  pend.forEach((t,i)=>p(`${i+1}. ${t.replace(/\.?$/,'.')}`,{jc:'left',af:2,kl:true}))}
+ if(pend.length){p([bl('Pendências.'),` Ficam acordadas, sob responsabilidade ${resp}${adm?', com o acompanhamento do pastor administrador':''}, até ____ / ____ / ________:`],{keep:true});
+  pend.forEach((t,i)=>p(`${i+1}. ${t.replace(/\.?$/,'.')}`,{af:2,kl:true}))}
  else p([bl('Pendências.'),' Não há pendências registradas.']);
  // decisão, declaração, observações
  const X=c=>c?'(X)':'( )';
@@ -770,11 +770,10 @@ async function makeAta(){
  if((C.recom||'').trim())ob.push('Recomendações ao novo pastor: '+C.recom.trim().replace(/\.?$/,'.'));
  if(ob.length)p([bl('Observações.'),' '+ob.join(' ')]);
  p(`Nada mais havendo a tratar, a reunião foi encerrada com oração. Eu, ${SL}, lavrei a presente ata, que, lida e aprovada, vai assinada pelos presentes.`);
- p(`${cidade||SL}, ${dt?`${dt.getDate()} de ${MESES[dt.getMonth()]} de ${dt.getFullYear()}`:'____ de ____________ de ________'}.`,{jc:'left'});
+ p(`${cidade||SL}, ${dt?`${dt.getDate()} de ${MESES[dt.getMonth()]} de ${dt.getFullYear()}`:'____ de ____________ de ________'}.`);
  // assinaturas em duas colunas
  p({t:'ASSINATURAS',b:true,c:GOLDW,s:22},{bf:14,keep:true,jc:'left'});
- const sg=[[pres,'Diretoria Regional'],[C.conselho,'Conselho Missionário'],[sai,(encS?'Encarregado':'Pastor')+' que entrega'],[entra,(encE?'Encarregado':'Pastor')+' que assume'],[S.lid.secNome,'Secretário(a) local'],[S.lid.tesNome,'Tesoureiro(a) local']];
- if(adm)sg.push([adm,'Pastor administrador']);
+ const sg=[[pres,'Bispo Missionário'],['','Secretário da Região'],[sai,'Pastor que entrega'],[entra,'Pastor que recebe']];
  const cell=x=>`<w:tc><w:tcPr><w:tcW w:w="4819" w:type="dxa"/></w:tcPr>${x?wp([{t:'__________________________',s:16},'\n',{t:(x[0]||'').trim()||'Nome: ____________________',b:true,s:16},'\n',{t:x[1],s:16},'\n',{t:'RG/RNE: ______________',s:16}],{bf:12,af:0,jc:'left'}):'<w:p/>'}</w:tc>`;
  let tb='<w:tbl><w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="4819"/><w:gridCol w:w="4819"/></w:tblGrid>';
  for(let i=0;i<sg.length;i+=2)tb+=`<w:tr><w:trPr><w:cantSplit/></w:trPr>${cell(sg[i])}${cell(sg[i+1])}</w:tr>`;
