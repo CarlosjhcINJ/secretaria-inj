@@ -100,7 +100,20 @@ td input,td select{min-height:40px;padding:7px 9px}
    <label>Data da Despedida<input type="date" data-k="id.despedida"></label>
    <label>Data da Posse<input type="date" data-k="id.posse"></label>
    <label>Ata da Diretoria que decidiu<input data-k="id.ata" placeholder="Ex.: 003-INJ.SRCSUL"></label>
+   <label>Data da reunião da Diretoria<input type="date" data-k="id.ataData"></label>
    <label>Tempo do pastor na congregação<input data-k="id.tempo" placeholder="Ex.: 6 anos"></label>
+   <label>Quem entrega é<select data-k="id.condSai"><option value=""></option><option value="pastor">Pastor</option><option value="cartao">Cartão de pregador</option><option value="licenca">Licença local</option></select></label>
+   <label>Quem assume é<select data-k="id.condEntra"><option value=""></option><option value="pastor">Pastor</option><option value="cartao">Cartão de pregador</option><option value="licenca">Licença local</option></select></label>
+  </div>
+  <div id="admBox" hidden>
+   <h3>Pastor administrador</h3>
+   <div class="rule">Quando quem conduz a congregação tem <b>cartão de pregador</b> ou <b>licença local</b>, o pastor administrador acompanha o protocolo. Ele recebe pelo WhatsApp um resumo e um link para ver tudo o que foi preenchido, só para leitura e sem a situação pastoral (confidencial).</div>
+   <div class="g">
+    <label>Nome do pastor administrador<input data-k="id.adm"></label>
+    <label>WhatsApp do pastor administrador<input data-k="id.admTel" inputmode="tel" placeholder="(11) 98765-4321"></label>
+   </div>
+   <div class="acts"><a class="btn prim admBtn" href="#" target="_blank" rel="noopener">Enviar ao pastor administrador</a></div>
+   <p class="msg admMsg"></p>
   </div>
  </div>
 </section>
@@ -291,6 +304,7 @@ td input,td select{min-height:40px;padding:7px 9px}
   <p id="difCaixa" class="lead"></p>
   <h3>Avaliação da diretoria</h3>
   <div class="g" id="aval"></div>
+  <label style="margin-top:14px">Chaves entregues<input data-k="cf.chaves" placeholder="Ex.: portão, salão, sala da secretaria, casa pastoral"></label>
   <label style="margin-top:14px">Recomendações ao novo pastor<textarea data-k="cf.recom"></textarea></label>
   <div class="g" style="margin-top:14px">
    <label>Decisão<select data-k="cf.decisao"><option value=""></option><option value="aprov">Entrega aprovada</option><option value="pend">Aprovada com pendências</option><option value="nao">Não aprovada</option></select></label>
@@ -329,6 +343,9 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;b
 .envst.no{background:color-mix(in srgb,var(--bad) 13%,transparent);color:var(--bad)}
 .envst.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
 .keyrow{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:6px 0 14px}.keyrow label{flex:1 1 220px}
+.robar{background:var(--gold);color:#122033;border-radius:12px;padding:14px 16px;margin-bottom:16px;font-size:16px}
+body.ro .views,body.ro .add,body.ro .del,body.ro #invQuick,body.ro #bSave,body.ro #bCode,body.ro #bNew,body.ro #bAta,body.ro .admBtn,body.ro .admMsg,body.ro #envSt,body.ro #s-pen .acts,body.ro #ncMsg,body.ro .ckConf{display:none!important}
+body.ro input:disabled,body.ro select:disabled,body.ro textarea:disabled{opacity:1;color:var(--ink);-webkit-text-fill-color:var(--ink)}
 </style>
 <section class="sec" id="s-res">
  <div class="card">
@@ -352,10 +369,12 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;b
  </div>
  <div class="card">
   <h2>Salvar e enviar</h2>
-  <label class="ck"><input type="checkbox" id="incConf">Incluir a situação pastoral (confidencial) no PDF</label>
+  <label class="ck ckConf"><input type="checkbox" id="incConf">Incluir a situação pastoral (confidencial) no PDF</label>
   <div class="acts">
    <button class="prim" id="bSave">Enviar à Secretaria</button>
    <button class="gold" id="bPdf">Baixar PDF</button>
+   <button class="gold" id="bAta">Gerar ata de entrega (Word)</button>
+   <a class="btn prim admBtn admRes" href="#" target="_blank" rel="noopener" hidden>Enviar ao pastor administrador</a>
    <button class="ghost" id="bCode">Copiar código de envio</button>
    <button class="ghost" id="bNew">Novo protocolo</button>
   </div>
@@ -426,7 +445,8 @@ S=fixIds(S);
 
 const get=p=>p.split('.').reduce((o,k)=>o==null?undefined:o[k],S);
 function set(p,v){const ks=p.split('.');let o=S;ks.slice(0,-1).forEach(k=>{if(o[k]==null)o[k]={};o=o[k]});o[ks.at(-1)]=v}
-let saveT;function persist(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('inj-protocolo',JSON.stringify(S))}catch(e){}},300)}
+let RO=false;
+let saveT;function persist(){if(RO)return;clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('inj-protocolo',JSON.stringify(S))}catch(e){}},300)}
 
 /* ---------- static generated parts ---------- */
 $('#estat').innerHTML=ESTAT.map(([k,l])=>`<label>${l}<input type="number" min="0" inputmode="numeric" data-k="sec.e.${k}"></label>`).join('');
@@ -448,7 +468,7 @@ function renderTables(){
  $('#cfAreas').innerHTML=AREAS.map(([k,l],i)=>`<tr><td>${l}</td><td><label class="ck" style="min-height:0"><input type="checkbox" data-k="cf.areas.${i}.ok">Sim</label></td><td><input data-k="cf.areas.${i}.obs"></td></tr>`).join('');
  fill();
 }
-function fill(){$$('[data-k]').forEach(el=>{const v=get(el.dataset.k);if(el.type==='checkbox')el.checked=!!v;else el.value=v??''})}
+function fill(){$$('[data-k]').forEach(el=>{const v=get(el.dataset.k);if(el.type==='checkbox')el.checked=!!v;else el.value=v??'';if(RO)el.disabled=true})}
 
 /* ---------- scoring ---------- */
 function scores(){
@@ -508,7 +528,7 @@ function refresh(){
  $$('[data-dot]').forEach(d=>{d.className='dot '+cls(R[d.dataset.dot])});
  const cc=num(S.cf.notas)+num(S.cf.moedas);
  $('#difCaixa').textContent=(S.cf.notas||S.cf.moedas||S.cf.banco)?`Declarado: ${brl(T.caixa)} em caixa e ${brl(T.banco)} no banco. Contado: ${brl(cc)} e ${brl(num(S.cf.banco))}. Diferença: ${brl(cc+num(S.cf.banco)-T.saldo)}.`:'Preencha a contagem para ver a diferença com o declarado.';
- ncLinks();
+ ncLinks();admLinks();
  if(cur===STEPS.length-1)renderRes(R,T)}
 const NC_FONE='5515996807475';
 function ncTxt(qual){const I=S.id,m=S.fin.ultEnvio?S.fin.ultEnvio.split('-').reverse().join('/'):'';
@@ -534,11 +554,12 @@ function view(b){$('#form').classList.toggle('off',b);$('#base').classList.toggl
 $('#vForm').onclick=()=>view(false);$('#vBase').onclick=()=>view(true);
 
 /* ---------- editing ---------- */
-function onEdit(e){const el=e.target;if(!el.dataset.k)return;set(el.dataset.k,el.type==='checkbox'?el.checked:el.value);persist();refresh()}
+function onEdit(e){const el=e.target;if(RO||!el.dataset.k)return;set(el.dataset.k,el.type==='checkbox'?el.checked:el.value);persist();refresh()}
 document.addEventListener('input',onEdit);document.addEventListener('change',onEdit);
 const ROW={deps:()=>({n:'',lider:'',tel:'',st:''}),dividas:()=>({cred:'',desc:'',val:'',venc:''}),inv:()=>({n:'',q:'1',st:'',loc:'',obs:''}),pend:()=>({d:'',a:'',p:'media',pr:''})};
 const ARR={deps:()=>S.lid.deps,dividas:()=>S.fin.dividas,inv:()=>S.inv.itens,pend:()=>S.pend};
 document.addEventListener('click',e=>{
+ if(RO)return;
  const a=e.target.closest('[data-add]');if(a){ARR[a.dataset.add]().push(ROW[a.dataset.add]());renderTables();persist();refresh();const rows=$$(`#${a.dataset.add} tr`);rows.at(-1)?.querySelector('input')?.focus();return}
  const d=e.target.closest('[data-del]');if(d){ARR[d.dataset.del]().splice(+d.dataset.i,1);renderTables();persist();refresh();return}
  const q=e.target.closest('[data-q]');if(q){S.inv.itens.push({n:q.dataset.q,q:'1',st:'bom',loc:'',obs:''});renderTables();persist();refresh();$$('#inv tr').at(-1)?.querySelector('[data-k$=".q"]')?.focus()}});
@@ -599,6 +620,184 @@ $('#bCode').onclick=async()=>{S.saude=scores().geral;const c=enc(S);try{await na
 $('#bImp').onclick=()=>{try{const d=dec($('#imp').value);if(!d.sec)throw 0;load(d);$('#impMsg').textContent='';view(false);go(STEPS.length-1)}catch(e){$('#impMsg').textContent='Código inválido ou incompleto. Peça ao pastor para copiar de novo.'}};
 let confirmNew=0;$('#bNew').onclick=()=>{if(!confirmNew){confirmNew=1;$('#bNew').textContent='Toque de novo para confirmar';setTimeout(()=>{confirmNew=0;$('#bNew').textContent='Novo protocolo'},4000);return}confirmNew=0;$('#bNew').textContent='Novo protocolo';S=fixIds(blank());persist();renderTables();go(0);msg('Novo protocolo em branco. O anterior continua na base, se foi salvo.')};
 
+
+/* ---------- pastor administrador ---------- */
+const CONDS={pastor:'Pastor',cartao:'Cartão de pregador',licenca:'Licença local'};
+const needAdm=()=>['cartao','licenca'].includes(S.id.condSai)||['cartao','licenca'].includes(S.id.condEntra)||!!(S.id.adm||S.id.admTel);
+const VIEW_URL='https://carlosjhcinj.github.io/secretaria-inj/protocolo/';
+const b64u=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const ub64=s=>{const b=atob(s.replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+const pipe=async(u8,T)=>new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(T)).arrayBuffer());
+async function viewCode(){
+ const o=JSON.parse(JSON.stringify(S));delete o.pas;delete o.enviado;o.saude=scores().geral;o.ver=new Date().toISOString();
+ const u8=new TextEncoder().encode(JSON.stringify(o));
+ if(typeof CompressionStream==='function')return'z'+b64u(await pipe(u8,new CompressionStream('deflate-raw')));
+ return'j'+b64u(u8)}
+async function readView(c){
+ const u8=ub64(c.slice(1));
+ const txt=new TextDecoder().decode(c[0]==='z'?await pipe(u8,new DecompressionStream('deflate-raw')):u8);
+ const d=JSON.parse(txt);if(!d.sec)throw 0;delete d.pas;return d}
+function admTxt(link){const I=S.id,R=scores(),P=allPend(),urg=P.filter(p=>p.p==='alta');
+ const ap=apto()?(S.nc.excecao&&!(S.nc.tes==='sim'&&S.nc.betel==='sim')?'Apta por exceção do Conselho':'Apta para entrega'):'Ainda não apta: faltam os Nada Consta';
+ return [(I.adm||'').trim()?`Paz do Senhor, ${I.adm.trim()}.`:'Paz do Senhor.','',
+ `Segue o andamento do *Protocolo de Entrega* da congregação *${(I.cong||'').trim()}*${I.cidade?` (${I.cidade.trim()})`:''}.`,'',
+ `*Quem entrega:* ${(I.sai||'').trim()}${CONDS[I.condSai]?` (${CONDS[I.condSai]})`:''}`,
+ I.entra?`*Quem assume:* ${I.entra.trim()}${CONDS[I.condEntra]?` (${CONDS[I.condEntra]})`:''}`:'',
+ I.despedida?`*Despedida:* ${fd(I.despedida)}`:'',I.posse?`*Posse:* ${fd(I.posse)}`:'',
+ `*Saúde administrativa:* ${R.geral==null?'ainda sem dados':R.geral+'%'}`,`*Situação:* ${ap}`,
+ urg.length?`*Pendências urgentes (${urg.length}):*\n`+urg.slice(0,6).map(p=>'• '+p.d).join('\n')+(urg.length>6?`\n• e mais ${urg.length-6}`:''):'*Pendências urgentes:* nenhuma',
+ '','Veja tudo o que já foi preenchido (só para leitura, sem a parte confidencial):',link,'','Deus abençoe.'].filter((l,i,a)=>l!==''||a[i-1]!=='').join('\n')}
+const waNum=t=>{let d=String(t||'').replace(/\D/g,'');if(d.length===10||d.length===11)d='55'+d;return d.length>=12?d:''};
+let admT,admSeq=0;
+function admLinks(){
+ const on=needAdm();if($('#admBox'))$('#admBox').hidden=!on;$$('.admRes').forEach(a=>a.hidden=!on);
+ const ok=!!(S.id.cong&&S.id.sai);
+ $$('.admMsg').forEach(m=>m.textContent=ok?(waNum(S.id.admTel)?'':'Sem o WhatsApp do pastor administrador, o botão abre o WhatsApp para você escolher o contato.'):'Preencha antes o nome da congregação e de quem entrega.');
+ if(!on||RO)return;
+ clearTimeout(admT);const seq=++admSeq;
+ $$('.admBtn').forEach(a=>{a.href='#';a.style.opacity=.5});
+ if(!ok)return;
+ admT=setTimeout(async()=>{try{const link=VIEW_URL+'#ver='+await viewCode();if(seq!==admSeq)return;
+  const n=waNum(S.id.admTel),u=(n?'https://wa.me/'+n:'https://wa.me/')+'?text='+encodeURIComponent(admTxt(link));
+  $$('.admBtn').forEach(a=>{a.href=u;a.style.opacity=1})}catch(e){}},350)}
+document.addEventListener('click',e=>{const a=e.target.closest('.admBtn');if(!a)return;
+ if(a.getAttribute('href')==='#'){e.preventDefault();if(!(S.id.cong&&S.id.sai)){go(0)}else msg('Preparando o link… toque de novo em um instante.');return}
+ msg('O WhatsApp abriu com o resumo para o pastor administrador. Sempre que avançar no preenchimento, toque de novo para ele ver a versão nova.')});
+function startRO(d){
+ RO=true;S=d;document.body.classList.add('ro');
+ const w=d.ver?new Date(d.ver):null;
+ const bar=document.createElement('div');bar.className='robar';
+ bar.innerHTML=`<b>Visualização do pastor administrador · somente leitura.</b><br>Congregação ${esc(d.id?.cong||'')}${w?` · enviada em ${w.toLocaleDateString('pt-BR')} às ${w.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:''}. A situação pastoral (confidencial) não aparece aqui. Para ver a versão mais nova, peça ao pastor que toque de novo em “Enviar ao pastor administrador”.`;
+ $('#form').prepend(bar);
+ $('#s-pas .card').innerHTML='<h2>7. Situação pastoral</h2><div class="rule conf"><b>Confidencial.</b> Esta seção não é enviada ao pastor administrador. Fica só com a diretoria e o pastor que recebe.</div>';
+ $('#incConf').checked=false;
+ $('#msg').textContent='Você pode navegar pelas seções e baixar o PDF. Nada do que está aqui pode ser alterado.'}
+
+/* ---------- Ata de entrega (Word, preenchida) ---------- */
+const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zipBlob(files,type){
+ const te=new TextEncoder(),parts=[],cd=[];let off=0;
+ for(const f of files){const nm=te.encode(f.name),d=typeof f.data==='string'?te.encode(f.data):f.data,crc=crc32(d);
+  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+  parts.push(new Uint8Array(h.buffer),nm,d);
+  const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+  cd.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+d.length}
+ const len=cd.reduce((a,x)=>a+x.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,len,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cd,new Uint8Array(e.buffer)],{type})}
+const xe=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const NAVYW='1F2A5A',GOLDW='B8860B';
+function wr(t,o={}){const z=(o.s||20)*2;
+ const pr=`<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman" w:eastAsia="Times New Roman"/>${o.b?'<w:b/><w:bCs/>':''}${o.i?'<w:i/>':''}${o.c?`<w:color w:val="${o.c}"/>`:''}<w:sz w:val="${z}"/><w:szCs w:val="${z}"/></w:rPr>`;
+ return String(t).split('\n').map((l,i)=>(i?`<w:r>${pr}<w:br/></w:r>`:'')+(l?`<w:r>${pr}<w:t xml:space="preserve">${xe(l)}</w:t></w:r>`:'')).join('')}
+function wp(segs,o={}){const runs=(Array.isArray(segs)?segs:[segs]).map(x=>typeof x==='string'?wr(x):wr(x.t,x)).join('');
+ return`<w:p><w:pPr>${o.keep?'<w:keepNext/>':''}${o.kl?'<w:keepLines/>':''}<w:spacing w:before="${(o.bf??2)*20}" w:after="${(o.af??4)*20}" w:line="240" w:lineRule="auto"/><w:jc w:val="${o.jc||'both'}"/></w:pPr>${runs}</w:p>`}
+async function makeAta(){
+ const I=S.id,C=S.cf||{},T=totals(),P=allPend(),L='____________________',SL='________________________________________';
+ const V=(x,blank=L)=>{x=x==null?'':String(x).trim();return x?{t:x,b:true}:blank};
+ const X=c=>c?{t:'(X)',b:true}:'( )';
+ const dt=pd(C.data),hora=C.hora||'';
+ const cid=(I.cidade||'').split(/\s*[\/\-–]\s*/);const cidade=cid[0]||'',uf=cid.length>1?cid.at(-1):'';
+ const dd=s=>s?fd(s):'____ / ____ / ________';
+ const cond=k=>CONDS[k]&&k!=='pastor'?` (${CONDS[k]})`:'';
+ const area=i=>{const a=C.areas?.[i]||{};const obs=(a.obs||'').trim();
+  return wp([X(a.ok&&!obs),' Conferido sem observação   ',X(!!obs),' Conferido com observação:',obs?{t:' '+obs,b:true}:'\n'+SL])};
+ const B=[];const p=(s,o)=>B.push(wp(s,o));
+ const h2=t=>p({t,b:true,c:GOLDW,s:22},{bf:14,keep:true,jc:'left'});
+ const h3=t=>p({t,b:true,c:NAVYW},{bf:8,keep:true,jc:'left'});
+ const lab=t=>({t,b:true,c:NAVYW});
+ p({t:'ATA DE ENTREGA E RECEBIMENTO DA CONGREGAÇÃO',b:true,c:NAVYW,s:24},{jc:'center',af:2});
+ p({t:'Igreja do Nome de Jesus · Região Centro-Sul',c:GOLDW},{jc:'center'});
+ p(['Ata nº ______ / SEC-REG-CS / ',V(dt?String(dt.getFullYear()):'','20____')],{jc:'center',af:10});
+ h2('1. ABERTURA');
+ p(['Aos ',V(dt?String(dt.getDate()):'','______'),' dias do mês de ',V(dt?MESES[dt.getMonth()]:''),' de ',V(dt?String(dt.getFullYear()):'','____________'),', às ',V(hora,'______'),' horas, reuniram-se nas dependências da Congregação ',V(I.cong),', na cidade de ',V(cidade),' / ',V(uf,'____'),', Distrito ',V(I.distrito),', as pessoas abaixo relacionadas, para a conferência e a entrega da congregação, depois do culto de Despedida realizado em ',V(I.despedida?fd(I.despedida):'',dd('')),'.']);
+ p(['Presidiu a reunião: ',V(C.diretoria,SL),', que conferiu a presença dos participantes e abriu com oração.']);
+ h2('2. PRESENTES');
+ const pres=[['Membro da Diretoria Regional',C.diretoria],['Membro do Conselho Missionário',C.conselho],['Pastor ou encarregado que entrega',I.sai?I.sai+cond(I.condSai):''],['Pastor ou encarregado que assume',I.entra?I.entra+cond(I.condEntra):''],['Secretário(a) local',S.lid.secNome],['Tesoureiro(a) local',S.lid.tesNome]];
+ if(I.adm)pres.push(['Pastor administrador',I.adm]);
+ pres.forEach(([l,v])=>p([lab(l+':'),'\n',V(v,SL)],{jc:'left',kl:true}));
+ h2('3. FUNDAMENTO DA ENTREGA');
+ p(['A transferência foi decidida em reunião da Diretoria da Região Centro-Sul realizada em ',V(I.ataData?fd(I.ataData):'',dd('')),' e registrada na Ata nº ',V(I.ata),'. A entrega obedece ao Regulamento Interno, Art. 14, § 65: a congregação deve ser entregue totalmente em dia, com registro atualizado de membros, inventário de bens, livros de atas, contas de serviços públicos e impostos pagos, dívidas com os fundos nacionais quitadas e relatório da Tesouraria sobre os envios, salvo exceção autorizada pelo Conselho Missionário.']);
+ p(['Serviu de base para esta conferência o ',{t:'Protocolo de Entrega da Congregação',b:true},', preenchido por quem entrega (Etapa 1) e conferido hoje pelos presentes (Etapa 2). O protocolo conferido faz parte desta ata como anexo.']);
+ h2('4. CONFERÊNCIA POR ÁREA');
+ h3('4.1 Secretaria e livros');const E=S.sec.e||{};
+ p(['Membros ativos: ',V(E.membros,'________'),'   Afastados: ',V(E.afastados,'________'),'   Batizados no último ano: ',V(E.batizados,'________')],{jc:'left'});
+ const lv=S.sec.livros,lvOk=n=>{const r=lv.find(l=>l.n===n);return r&&(r.st==='atu'||r.st==='par')};
+ p(['Foram entregues e conferidos: ',...LIVROS.flatMap((n,i)=>[X(lvOk(n)),' '+n.toLowerCase()+(i<LIVROS.length-1?' ':'.')])],{jc:'left'});
+ const lvObs=lv.filter(l=>l.st==='par'||l.st==='nao').map(l=>`${l.n}: ${l.st==='par'?'parcial':'não tem / atrasado'}${l.obs?' ('+l.obs+')':''}`);
+ if(lvObs.length)p(['Situação informada no protocolo: ',{t:lvObs.join('; ')+'.',b:true}],{jc:'left'});
+ area(0);
+ h3('4.2 Liderança e departamentos');
+ p(['Permanecem como secretário(a) local ',V(S.lid.secNome,'______________________________'),' e como tesoureiro(a) local ',V(S.lid.tesNome,'______________________________'),'. A relação de líderes de departamentos consta do protocolo anexo.']);
+ area(1);
+ h3('4.3 Imóvel, contratos e casa pastoral');const IM=S.imo||{},CA=S.casa||{};
+ p(['Local de culto: ',X(IM.sit==='esc'),' próprio escriturado ',X(IM.sit==='semesc'),' próprio sem escritura ',X(IM.sit==='alug'),' alugado ',X(IM.sit==='ced'),' cedido. Contrato em nome de ',V(IM.nome,'______________________________'),', com vencimento em ',V(IM.venc?fd(IM.venc):'',dd('')),'. Aluguel em dia: ',X(IM.emdia==='sim'),' sim ',X(IM.emdia==='nao'),' não ',X(IM.emdia==='na'),' não se aplica.'],{jc:'left'});
+ p(['Casa pastoral: ',X(CA.sit==='igreja'),' da igreja ',X(CA.sit==='alug'),' alugada pela igreja ',X(CA.sit==='pastor'),' aluguel pago pelo pastor ',X(CA.sit==='na'),' não se aplica.'],{jc:'left'});
+ p(['Foram entregues as chaves de: ',V(C.chaves,SL)],{jc:'left'});
+ area(2);
+ h3('4.4 Finanças');
+ const cn=num(C.notas),cm=num(C.moedas),cb=num(C.banco),temC=C.notas||C.moedas||C.banco;
+ p('Os valores abaixo foram contados e conferidos na presença de todos:');
+ p([lab('Caixa em notas: '),V(C.notas!==undefined&&C.notas!==''?brl(cn):'','R$ ____________________'),'\n',lab('Caixa em moedas: '),V(C.moedas!==undefined&&C.moedas!==''?brl(cm):'','R$ ____________________'),'\n',lab('Saldo bancário conferido: '),V(C.banco!==undefined&&C.banco!==''?brl(cb):'','R$ ____________________'),'\n',lab('Total entregue: '),V(temC?brl(cn+cm+cb):'','R$ ____________________')],{jc:'left'});
+ if(temC&&Math.abs(cn+cm+cb-T.saldo)>=0.01)p(['Diferença com o valor declarado no protocolo (',brl(T.saldo),'): ',{t:brl(cn+cm+cb-T.saldo),b:true},'.'],{jc:'left'});
+ p(['Conta bancária: banco ',V(S.fin.bancoNome,'______________________'),', titular ',V(S.fin.titular,'______________________________'),'.'],{jc:'left'});
+ const ult=S.fin.ultEnvio?S.fin.ultEnvio.split('-'):null,ap=S.fin.contas.filter(c=>c.st&&c.st!=='na');
+ p(['Envios à Tesouraria Regional em dia até o mês de ',V(ult?MESES[+ult[1]-1]:'','______________'),' / ',V(ult?ult[0]:'','________'),' ',X(S.fin.envios==='sim'),' sim ',X(S.fin.envios==='nao'),' não. Contas de água, luz, internet e impostos: ',X(ap.length&&ap.every(c=>c.st==='dia')),' em dia ',X(ap.some(c=>c.st==='atr')),' com atraso.'],{jc:'left'});
+ const dv=S.fin.dividas.filter(d=>d.cred||d.val);
+ p(['Dívidas e contas a pagar que ficam registradas:','\n',dv.length?{t:dv.map(d=>`• ${d.cred||'Credor não informado'}${d.desc?' – '+d.desc:''}: ${brl(num(d.val))}${d.venc?' (vence '+fd(d.venc)+')':''}`).join('\n'),b:true}:{t:'Nenhuma dívida informada no protocolo.',b:true},'\n',lab('Total devido: '),{t:brl(T.div),b:true}],{jc:'left'});
+ p(['Foram entregues: ',...CONTAB.flatMap((n,i)=>[X(S.fin.contab[i]),' '+n.toLowerCase()+(i<CONTAB.length-1?' ':'.')])],{jc:'left'});
+ if((C.areas?.[3]?.obs||'').trim())p([lab('Observação da conferência: '),{t:C.areas[3].obs.trim(),b:true}],{jc:'left'});
+ h3('4.5 Inventário de bens');
+ p(['Foi conferido o inventário de bens datado de ',V(S.inv.data?fd(S.inv.data):'',dd('')),', com ',V(T.itens?String(T.itens):'','________'),' itens, conforme o protocolo anexo. Todos os bens nele relacionados pertencem à Igreja do Nome de Jesus (RI § 100).']);
+ area(4);
+ h3('4.6 Nada Consta');const N=S.nc||{};
+ p(['Nada Consta da Tesouraria Regional: ',X(N.tes==='sim'),' emitido em ',V(N.tes==='sim'&&N.tesData?fd(N.tesData):'',dd('')),' ',X(N.tes!=='sim'),' pendente.'],{jc:'left'});
+ p(['Nada Consta da Associação Betel: ',X(N.betel==='sim'),' emitido em ',V(N.betel==='sim'&&N.betelData?fd(N.betelData):'',dd('')),' ',X(N.betel!=='sim'),' pendente.'],{jc:'left'});
+ p([X(N.excecao),' Exceção autorizada pelo Conselho Missionário, conforme ',V(N.excecao?N.excRef:'','______________________________'),'.'],{jc:'left'});
+ if((C.areas?.[5]?.obs||'').trim())p([lab('Observação da conferência: '),{t:C.areas[5].obs.trim(),b:true}],{jc:'left'});
+ h2('5. PENDÊNCIAS ACORDADAS');
+ p('As pendências abaixo foram reconhecidas pelos presentes. Cada uma tem um responsável e um prazo:');
+ const pl=P.length?P:[];
+ pl.forEach((x,i)=>p([`${i+1}. `,{t:x.d,b:true},` (${x.a}${x.p==='alta'?', prioridade alta':''})`,'\n','Responsável: ______________________ Prazo: ',V(x.pr?fd(x.pr):'',dd(''))],{jc:'left',kl:true}));
+ p([`${pl.length+1}. ${SL}`,'\n','Responsável: ______________________ Prazo: ',dd('')],{jc:'left'});
+ h2('6. DECISÃO');
+ p('Concluída a conferência, os presentes registram que a entrega foi:');
+ p([X(C.decisao==='aprov'),' ',{t:'Aprovada',b:true},', sem pendências.','\n',X(C.decisao==='pend'),' ',{t:'Aprovada com pendências',b:true},', conforme o item 5.','\n',X(C.decisao==='nao'),' ',{t:'Não aprovada',b:true},', pelo seguinte motivo:','\n',SL],{jc:'left'});
+ h2('7. DECLARAÇÃO DE ENTREGA E RECEBIMENTO');
+ p([lab('QUEM ENTREGA:'),' eu, ',V(I.sai,'______________________________'),', declaro que entreguei a congregação, os livros, os documentos, os bens, as chaves e os valores descritos nesta ata e no protocolo anexo, e que as informações que prestei são verdadeiras.']);
+ p([lab('QUEM ASSUME:'),' eu, ',V(I.entra,'______________________________'),', declaro que recebi a congregação, os livros, os documentos, os bens, as chaves e os valores descritos nesta ata e no protocolo anexo, nas condições aqui registradas, e assumo a sua administração a partir desta data.']);
+ h2('8. OBSERVAÇÕES');
+ const ob=[];if((C.recom||'').trim())ob.push('Recomendações ao novo pastor: '+C.recom.trim());if(I.adm)ob.push(`A congregação fica sob o acompanhamento do pastor administrador ${I.adm.trim()}.`);
+ p(ob.length?[{t:ob.join('\n'),b:true},'\n',SL]:[SL,'\n',SL,'\n',SL],{jc:'left'});
+ h2('9. ENCERRAMENTO');
+ p('Nada mais havendo a tratar, o presidente encerrou a reunião com oração. Eu, ______________________________, lavrei a presente ata, que, lida e aprovada, vai assinada por todos os presentes.');
+ p('Anexo: Protocolo de Entrega da Congregação conferido, com ______ páginas.');
+ h2('ASSINATURAS');
+ pres.forEach(([l,v])=>p([SL,'\n',lab(l),'\n','Nome: ',V(v,'______________________________'),'\n','RG/RNE: ______________________'],{bf:22,jc:'left',kl:true}));
+ // logo
+ const lg=$('#logo'),lsrc=lg.src,isPng=/^data:image\/png/.test(lsrc);let logo=null;
+ if(isPng){logo=ub64(lsrc.split(',')[1].replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''))}
+ const lw=1152000,lh=Math.round(lw*((lg.naturalHeight||1)/(lg.naturalWidth||1)));
+ const NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
+ const hdr=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NS}><w:p><w:pPr><w:jc w:val="center"/></w:pPr>${logo?`<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${lw}" cy="${lh}"/><wp:docPr id="1" name="Logo INJ"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="logo-inj.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${lw}" cy="${lh}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`:''}</w:p></w:hdr>`;
+ const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${B.join('')}<w:sectPr><w:headerReference w:type="default" r:id="rIdHdr"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+ const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman" w:eastAsia="Times New Roman"/><w:sz w:val="40"/><w:szCs w:val="40"/><w:lang w:val="pt-BR"/></w:rPr></w:rPrDefault><w:pPrDefault/></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style></w:styles>`;
+ const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`;
+ const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`;
+ const drels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdHdr" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/></Relationships>`;
+ const hrels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${logo?'<Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo-inj.png"/>':''}</Relationships>`;
+ const core=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${xe('Ata de Entrega – '+(I.cong||''))}</dc:title><dc:creator>Secretaria Regional INJ Centro-Sul</dc:creator><dc:language>pt-BR</dc:language></cp:coreProperties>`;
+ const files=[{name:'[Content_Types].xml',data:ct},{name:'_rels/.rels',data:rels},{name:'docProps/core.xml',data:core},{name:'word/document.xml',data:doc},{name:'word/styles.xml',data:styles},{name:'word/header1.xml',data:hdr},{name:'word/_rels/document.xml.rels',data:drels},{name:'word/_rels/header1.xml.rels',data:hrels}];
+ if(logo)files.push({name:'word/media/logo-inj.png',data:logo});
+ return zipBlob(files,'application/vnd.openxmlformats-officedocument.wordprocessingml.document')}
+$('#bAta').onclick=async()=>{
+ if(!S.id.cong){msg('Preencha o nome da congregação antes de gerar a ata.');go(0);return}
+ let blob;try{blob=await makeAta()}catch(e){msg('Não foi possível gerar a ata. Tente de novo.');return}
+ const name=`Ata de Entrega - ${(S.id.cong||'congregacao').replace(/[^\p{L}\p{N} _-]/gu,'')}.docx`;
+ const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),4000);
+ msg(S.cf.data||S.cf.decisao?'Ata pronta, já preenchida com os dados do protocolo. Abra no Word ou no Pages, confira, imprima e colha as assinaturas.':'Ata gerada com os dados da pré-entrega. A Conferência (seção 9) ainda não foi preenchida, por isso a data, os valores contados e a decisão ficaram em branco.')};
+
 /* ---------- PDF ---------- */
 const lib=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
 let libsP;const libs=()=>libsP||(libsP=lib('vendor/jspdf.umd.min.js').then(()=>lib('vendor/jspdf.plugin.autotable.min.js')));
@@ -614,7 +813,7 @@ async function makePdf(){
  const kv=rows=>tbl(null,rows.filter(r=>r[1]!==''&&r[1]!=null),{columnStyles:{0:{fontStyle:'bold',cellWidth:66}},theme:'plain'});
  const para=t=>{if(!t)return;doc.setFont('helvetica','normal');doc.setFontSize(12.5);const L=doc.splitTextToSize(t,W-2*M);need(L.length*5.8+3);doc.text(L,M,y);y+=L.length*5.8+4};
  head();
- kv([['Congregação',I.cong],['Cidade / UF',I.cidade],['Distrito',I.distrito],['Tipo',I.tipo],['Pastor que sai',I.sai],['Pastor que entra',I.entra],['Despedida',fd(I.despedida)],['Posse',fd(I.posse)],['Ata da Diretoria',I.ata],['Tempo na congregação',I.tempo]]);
+ kv([['Congregação',I.cong],['Cidade / UF',I.cidade],['Distrito',I.distrito],['Tipo',I.tipo],['Pastor que sai',[I.sai,CONDS[I.condSai]].filter(Boolean).join(' · ')],['Pastor que entra',[I.entra,CONDS[I.condEntra]].filter(Boolean).join(' · ')],['Pastor administrador',[I.adm,I.admTel].filter(Boolean).join(' · ')],['Despedida',fd(I.despedida)],['Posse',fd(I.posse)],['Ata da Diretoria',[I.ata,fd(I.ataData)].filter(Boolean).join(' · ')],['Tempo na congregação',I.tempo]]);
  h2('Resumo da saúde administrativa');
  need(60);doc.setFont('helvetica','bold');doc.setFontSize(30);const gc=R.geral==null?[154,167,184]:R.geral>=80?[47,154,79]:R.geral>=50?[224,160,0]:[210,65,47];doc.setTextColor(...gc);doc.text(R.geral==null?'–':R.geral+'%',M,y+10);doc.setFontSize(12.5);doc.setTextColor(20,32,51);doc.text(apto()?['Apta para entrega']:['Ainda não apta:','faltam os Nada Consta'],M,y+17);
  let by=y;AREAS.forEach(([k,l])=>{const v=R[k];doc.setFont('helvetica','normal');doc.setFontSize(12);doc.text(l,M+58,by+4);doc.setFillColor(232,240,250);doc.roundedRect(M+95,by,70,5,2,2,'F');if(v){const c=v>=80?[47,154,79]:v>=50?[224,160,0]:[210,65,47];doc.setFillColor(...c);doc.roundedRect(M+95,by,Math.max(4,70*v/100),5,2,2,'F')}doc.text(v==null?'—':v+'%',M+168,by+4);by+=9});y=Math.max(y+26,by)+4;
@@ -632,7 +831,7 @@ async function makePdf(){
  if($('#incConf').checked){h2('Situação pastoral (confidencial)');kv([['Membros afastados',S.pas.afastados||''],['Disciplinas em andamento',S.pas.disciplinas||''],['Famílias em situação delicada',S.pas.familias||''],['Conflitos e alertas',S.pas.conflitos||''],['O que funciona bem',S.pas.bem||''],['Conselho ao pastor que chega',S.pas.conselho||'']])}
  h2('Nada Consta e anexos');kv([['Tesouraria Regional',[NC[S.nc.tes],fd(S.nc.tesData)].filter(Boolean).join(' · ')],['Associação Betel',[NC[S.nc.betel],fd(S.nc.betelData)].filter(Boolean).join(' · ')],['Relatório de envios',S.nc.relEnvios?'Anexado':'Não'],['Contratos',S.nc.contratos?'Anexados':'Não'],['Orçamento anual',S.nc.orcamento?'Anexado':'Não'],['Escritura / documento',S.nc.escritura?'Anexado':'Não'],['Exceção do Conselho',S.nc.excecao?('Sim. '+(S.nc.excRef||'')):'']]);
  h2('Conferência no dia');const cc=num(S.cf.notas)+num(S.cf.moedas);
- kv([['Data e hora',[fd(S.cf.data),S.cf.hora].filter(Boolean).join(' · ')],['Caixa contado',(S.cf.notas||S.cf.moedas)?brl(cc):''],['Banco conferido',S.cf.banco?brl(num(S.cf.banco)):''],['Diferença com o declarado',(S.cf.notas||S.cf.moedas||S.cf.banco)?brl(cc+num(S.cf.banco)-T.saldo):''],...AVAL.map(([k,l])=>[l,S.cf.aval?.[k]||'']),['Qualificação geral',S.cf.aval?.geral||''],['Decisão',{aprov:'Entrega aprovada',pend:'Aprovada com pendências',nao:'Não aprovada'}[S.cf.decisao]||'']]);
+ kv([['Data e hora',[fd(S.cf.data),S.cf.hora].filter(Boolean).join(' · ')],['Caixa contado',(S.cf.notas||S.cf.moedas)?brl(cc):''],['Banco conferido',S.cf.banco?brl(num(S.cf.banco)):''],['Chaves entregues',S.cf.chaves||''],['Diferença com o declarado',(S.cf.notas||S.cf.moedas||S.cf.banco)?brl(cc+num(S.cf.banco)-T.saldo):''],...AVAL.map(([k,l])=>[l,S.cf.aval?.[k]||'']),['Qualificação geral',S.cf.aval?.geral||''],['Decisão',{aprov:'Entrega aprovada',pend:'Aprovada com pendências',nao:'Não aprovada'}[S.cf.decisao]||'']]);
  tbl(['Área','Conferido','Observação'],AREAS.map(([k,l],i)=>[l,S.cf.areas?.[i]?.ok?'Sim':'',S.cf.areas?.[i]?.obs||'']));
  if(S.cf.recom){doc.setFont('helvetica','bold');doc.setFontSize(12.5);need(10);doc.text('Recomendações',M,y);y+=5;para(S.cf.recom)}
  need(125);h2('Assinaturas');const sig=[['Pastor que sai',I.sai],['Pastor que entra',I.entra],['Secretário(a) local',S.lid.secNome],['Tesoureiro(a) local',S.lid.tesNome],['Membro da Diretoria',S.cf.diretoria],['Membro do Conselho Missionário',S.cf.conselho]];
@@ -643,7 +842,10 @@ $('#bPdf').onclick=async()=>{msg('Gerando o PDF…');let blob;try{blob=await mak
  const name=`Protocolo de Entrega - ${(S.id.cong||'congregacao').replace(/[^\p{L}\p{N} _-]/gu,'')}.pdf`;
  const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),4000);msg('PDF pronto.')};
 
-renderTables();go(0);
+(async()=>{
+ const h=location.hash.match(/^#ver=([zj][A-Za-z0-9_-]+)/);
+ if(h){try{startRO(await readView(h[1]))}catch(e){const b=document.createElement('div');b.className='robar';b.textContent='Este link de visualização está incompleto ou não abre neste navegador. Peça ao pastor que envie de novo pelo botão “Enviar ao pastor administrador”.';$('#form').prepend(b);S=blank();RO=true;document.body.classList.add('ro')}}
+ renderTables();go(0)})();
 }
 </script>
 </body>

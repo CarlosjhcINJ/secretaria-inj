@@ -56,6 +56,20 @@ PUT  {API_URL}/protocolos/{pid}    -> grava ou substitui o protocolo (corpo JSON
 - Se a página e a API estiverem em domínios diferentes, liberem CORS para GET e PUT.
 - **Segurança:** a seção 7 (Situação pastoral) é confidencial. A API deve exigir login, e só a diretoria e o secretário regional devem poder ler a lista.
 
+## Pastor administrador (desde 19/12/2026)
+
+- Na Identificação, "Quem entrega é" e "Quem assume é" (Pastor, Cartão de pregador, Licença local). Se um dos dois tem cartão de pregador ou licença local, aparecem os campos do pastor administrador (nome e WhatsApp).
+- O botão "Enviar ao pastor administrador" (na Identificação e no Resumo) abre o WhatsApp com um resumo (saúde, se está apta, pendências urgentes) e um link de leitura.
+- O link leva o protocolo comprimido depois de `#ver=`. Essa parte do endereço não vai ao servidor. A seção 7 (Situação pastoral) é retirada antes. A página abre em modo somente leitura, não altera o rascunho de quem abre e permite baixar o PDF.
+- O link mostra a situação do momento em que foi enviado. Para o administrador ver a versão nova, o pastor toca de novo no botão.
+
+## Ata de entrega preenchida (desde 19/12/2026)
+
+- No Resumo, "Gerar ata de entrega (Word)" baixa a Ata de Entrega e Recebimento no modelo da Secretaria, com a logo da INJ, já preenchida com os dados do protocolo e da Conferência (seção 9).
+- O que o protocolo não tem fica em branco para preencher à mão: número da ata, quem lavra, responsáveis das pendências e RG/RNE.
+- Campos novos para a ata: "Data da reunião da Diretoria" (seção 1) e "Chaves entregues" (seção 9).
+- O arquivo .docx é montado no próprio navegador (função `makeAta()`), sem biblioteca externa. Abre no Word e no Pages.
+
 ## Código de envio (WhatsApp)
 
 O botão "Copiar código de envio" gera um texto `INJPROT1:` + o JSON do protocolo em Base64 (UTF-8). Em "Base da Secretaria → Importar", o secretário cola esse texto e o protocolo abre no formulário. Isso funciona mesmo sem servidor.
