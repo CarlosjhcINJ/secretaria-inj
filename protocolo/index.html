@@ -425,6 +425,7 @@ body.ro input:disabled,body.ro select:disabled,body.ro textarea:disabled{opacity
    <label>Natureza inicial<select data-a="natureza"><option value=""></option><option>Projeção</option><option>Formação</option><option>Conformada</option></select></label>
    <label>Data da abertura<input type="date" data-a="data"></label>
    <label>Hora<input type="time" data-a="hora"></label>
+   <label>Nº desta ata de abertura<input data-a="num" placeholder="Ex.: 002"></label>
   </div>
   <h3>Local de culto</h3>
   <div class="g">
@@ -440,6 +441,7 @@ body.ro input:disabled,body.ro select:disabled,body.ro textarea:disabled{opacity
   <div class="g">
    <label>Congregação que envia e sustenta<input data-a="mae"></label>
    <label>Pastor da congregação que envia<input data-a="maePastor"></label>
+   <label>Outros apoios<input data-a="apoio" placeholder="Ex.: sócios missionários"></label>
    <label>Responsável pela obra<input data-a="resp" placeholder="Ex.: Pr. Fair Cabezas Castro"></label>
    <label>Esposa do responsável<input data-a="esposa"></label>
    <label>O responsável é<select data-a="cond"><option value=""></option><option value="pastor">Pastor</option><option value="cartao">Cartão de pregador</option><option value="licenca">Licença local</option><option value="obreiro">Obreiro</option></select></label>
@@ -456,6 +458,7 @@ body.ro input:disabled,body.ro select:disabled,body.ro textarea:disabled{opacity
    <label>Autorizada por<select data-a="autor"><option value="dir">Diretoria da Região Centro-Sul</option><option value="cons">Conselho Missionário</option></select></label>
    <label>Ata nº<input data-a="ata" placeholder="Ex.: 004-INJ.SRCSUL"></label>
    <label>Data da reunião<input type="date" data-a="ataData"></label>
+   <label>Local da reunião<input data-a="ataLocal" placeholder="Ex.: Vila Ramos"></label>
   </div>
  </div>
  <div class="card">
@@ -1004,18 +1007,19 @@ async function makeAtaAb(){
  const prT=/^(pr|pastor)\b/i.test(resp),deR=resp?(prT?'do ':'de ')+resp:'de '+SL,aR=resp?(prT?'ao ':'a ')+resp:'a '+SL;
  p({t:'ATA DE ABERTURA DA NOVA OBRA'+(obra?' EM '+obra.toUpperCase():''),b:true,c:NAVYW,s:24},{jc:'center',af:2});
  p({t:'Igreja do Nome de Jesus · Região Centro-Sul',c:GOLDW},{jc:'center',af:2});
- p(['Ata nº ______ / SEC-REG-CS / ',dt?String(dt.getFullYear()):'20____']);
+ p([`Ata nº ${t(A.num)||'______'} / SEC-REG-CS / `,dt?String(dt.getFullYear()):'20____']);
  const quando=dt?(dt.getDate()===1?'Ao primeiro dia':`Aos ${extN(dt.getDate())} dias`)+` do mês de ${MESES[dt.getMonth()]} de ${anoN(dt.getFullYear())}`:'Aos ______ dias do mês de ____________ de ________';
  const onde=t(A.end)?`no endereço ${t(A.end)}${cidade?', '+cidade:''}`:`em ${cidade||SL}`;
  p([`${quando}, às ${A.hora?A.hora.replace(':','h'):'______'} horas, ${onde}, reuniram-se, sob a presidência do Bispo Missionário ${pres||SL}, os abaixo assinados e os demais presentes, para registrar a abertura da obra da Igreja do Nome de Jesus em ${obra||SL}${A.distrito?', Distrito '+t(A.distrito):''}, Região Centro-Sul.`]);
  const autor=A.autor==='cons'?'do Conselho Missionário':'da Diretoria da Região Centro-Sul';
- p([bl('Fundamento.'),` Por decisão ${autor}, registrada na Ata ${t(A.ata)||L}, de ${A.ataData?fd(A.ataData):D0}, e conforme o Regulamento Interno, Artigo XVI, letra C (Abertura de novas obras), a Igreja do Nome de Jesus estende a sua obra a ${obra||SL}. A nova obra não é uma igreja à parte: leva o nome Igreja do Nome de Jesus, conserva a mesma doutrina e fica sob o mesmo governo da Igreja (Regulamento Interno, Artigo XVI, letra A).`]);
+ p([bl('Fundamento.'),` Por decisão ${autor}, tomada em reunião de ${A.ataData?fd(A.ataData):D0}${t(A.ataLocal)?', em '+t(A.ataLocal)+',':''} e registrada na Ata ${t(A.ata)||L}, e conforme o Regulamento Interno, Artigo XVI, letra C (Abertura de novas obras), a Igreja do Nome de Jesus estende a sua obra a ${obra||SL}. A nova obra não é uma igreja à parte: leva o nome Igreja do Nome de Jesus, conserva a mesma doutrina e fica sob o mesmo governo da Igreja (Regulamento Interno, Artigo XVI, letra A).`]);
  const mae=t(A.mae),mp=t(A.maePastor);
  const CONDT={pastor:'como pastor',cartao:'como encarregado, com cartão de pregador',licenca:'como encarregado, com licença local',obreiro:'como obreiro encarregado'};
  const ORIG={local:'vem de outra congregação desta região',distrito:'vem de outro distrito',regiao:'vem de outra região, como reforço',novo:'entra no ministério com esta obra'};
  let cond=`A obra fica sob a condução ${deR}${esp?` e de sua esposa, irmã ${esp}`:''}${CONDT[A.cond]?', '+CONDT[A.cond]:''}${adm?`, sob a supervisão do pastor administrador ${adm}`:enc?`, sob a supervisão do pastor administrador ${SL}`:''}.`;
- if(ORIG[A.origem])cond+=` ${resp||'O responsável'} ${ORIG[A.origem]}${t(A.origemDet)?' ('+t(A.origemDet)+')':''}.`;
- cond+=mae?` A obra é enviada e sustentada pela congregação ${mae}${mp?', pastoreada por '+mp:''}.`:` A congregação que envia e sustenta a obra é ${SL}.`;
+ if(ORIG[A.origem])cond+=` ${resp?(prT?'O ':'')+resp:'O responsável'} ${ORIG[A.origem]}${t(A.origemDet)?' ('+t(A.origemDet)+')':''}.`;
+ const deM=/^(de|da|do|das|dos)\s/i.test(mae)?mae:'de '+mae;
+ cond+=mae?` A obra é enviada e sustentada pela congregação ${deM}${mp?', pastoreada por '+mp:''}${t(A.apoio)?', com a ajuda de '+t(A.apoio):''}.`:` A congregação que envia e sustenta a obra é ${SL}${t(A.apoio)?', com a ajuda de '+t(A.apoio):''}.`;
  p([bl('Condução.'),' '+cond]);
  const LOC={casa:'uma casa de família',alug:'um salão alugado',ced:'um salão cedido',proprio:'um imóvel próprio da Igreja do Nome de Jesus'};
  let loc=LOC[A.local]||t(A.end)?`O local de culto é ${LOC[A.local]||'o endereço acima'}${LOC[A.local]&&t(A.end)?', no endereço acima':''}`:`O local de culto fica em ${SL}`;
