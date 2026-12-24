@@ -955,7 +955,7 @@ document.addEventListener('click',e=>{
 let upSig=null;
 function sigFromImg(img){
  const W0=img.naturalWidth||img.width,H0=img.naturalHeight||img.height,r=Math.min(1,1400/Math.max(W0,H0)),w=Math.max(1,Math.round(W0*r)),h=Math.max(1,Math.round(H0*r));
- const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);
+ const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
  const id=x.getImageData(0,0,w,h),d=id.data,L=new Float32Array(w*h);let sum=0;
  for(let i=0,j=0;i<d.length;i+=4,j++){const l=.299*d[i]+.587*d[i+1]+.114*d[i+2];L[j]=l;sum+=l}
  const thr=(sum/(w*h))*0.72;let ink=0;
