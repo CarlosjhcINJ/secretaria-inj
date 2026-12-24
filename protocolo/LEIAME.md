@@ -81,7 +81,9 @@ PUT  {API_URL}/protocolos/{pid}    -> grava ou substitui o protocolo (corpo JSON
 - Na ata de entrega (seção 10) e na de abertura, cada signatário toca em "Assinar na tela" e assina com o dedo. A assinatura vira uma imagem PNG (fundo transparente) guardada no protocolo (`sig`), vai para a Base com o envio e entra no Word acima da linha, com "Assinado na tela em data e hora".
 - A assinatura fica presa ao nome: se o nome for corrigido depois, ela não entra na ata e a pessoa assina de novo.
 - Novo campo "Secretário(a) da Região" (entrega) para a assinatura dele.
-- "Compartilhar ata (WhatsApp, e-mail)" abre o menu de compartilhar do celular com o arquivo .docx; no computador, baixa o arquivo.
+- "Subir foto": quem assinou no papel manda a foto só da assinatura; o fundo é retirado e a tinta vira PNG transparente, como a assinatura na tela.
+- "Gerar ata em PDF" faz a mesma ata em PDF (jsPDF, Times 20, justificado, logo em cada página, assinaturas em duas colunas). O texto vem da mesma montagem da ata em Word (gravador `REC` em `wp()`/`sigTable()`).
+- "Enviar ata assinada ao Secretário" gera o PDF, abre o menu de compartilhar do celular (WhatsApp, e-mail) e grava o protocolo na Base. No computador, baixa o PDF para anexar e grava na Base.
 - O link do pastor administrador não leva as assinaturas.
 
 ## Código de envio (WhatsApp)

@@ -346,7 +346,7 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;b
 .envst.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
 .keyrow{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:6px 0 14px}.keyrow label{flex:1 1 220px}
 .robar{background:var(--gold);color:#122033;border-radius:12px;padding:14px 16px;margin-bottom:16px;font-size:16px}
-body.ro .views,body.ro .add,body.ro .del,body.ro #invQuick,body.ro #bSave,body.ro #bCode,body.ro #bNew,body.ro #bAta,body.ro #bAtaSh,body.ro #sigCardE,body.ro .admBtn,body.ro .admMsg,body.ro #envSt,body.ro #s-pen .acts,body.ro #ncMsg,body.ro .ckConf{display:none!important}
+body.ro .views,body.ro .add,body.ro .del,body.ro #invQuick,body.ro #bSave,body.ro #bCode,body.ro #bNew,body.ro #bAta,body.ro #bAtaSh,body.ro #bAtaPdf,body.ro #sigCardE,body.ro .admBtn,body.ro .admMsg,body.ro #envSt,body.ro #s-pen .acts,body.ro #ncMsg,body.ro .ckConf{display:none!important}
 body.ro input:disabled,body.ro select:disabled,body.ro textarea:disabled{opacity:1;color:var(--ink);-webkit-text-fill-color:var(--ink)}
 </style>
 <section class="sec" id="s-res">
@@ -371,7 +371,7 @@ body.ro input:disabled,body.ro select:disabled,body.ro textarea:disabled{opacity
  </div>
  <div class="card" id="sigCardE">
   <h2>Assinaturas na tela</h2>
-  <p class="lead">No dia da entrega, cada um assina com o dedo aqui, no celular ou no tablet. A assinatura entra sozinha na ata em Word. Quem não estiver presente assina depois, à mão, na ata impressa. Se o nome for corrigido depois, a pessoa precisa assinar de novo.</p>
+  <p class="lead">No dia da entrega, cada um assina com o dedo aqui, no celular ou no tablet. Quem assinou no papel pode tocar em “Subir foto” e mandar a foto só da assinatura. As duas entram sozinhas na ata em Word. Se o nome for corrigido depois, a pessoa precisa assinar de novo.</p>
   <div class="g"><label>Secretário(a) da Região<input data-k="cf.secReg"></label></div>
   <div class="sigs" id="sigsE"></div>
  </div>
@@ -382,7 +382,8 @@ body.ro input:disabled,body.ro select:disabled,body.ro textarea:disabled{opacity
    <button class="prim" id="bSave">Enviar à Secretaria</button>
    <button class="gold" id="bPdf">Baixar PDF</button>
    <button class="gold" id="bAta">Gerar ata de entrega (Word)</button>
-   <button class="gold" id="bAtaSh">Compartilhar ata (WhatsApp, e-mail)</button>
+   <button class="gold" id="bAtaPdf">Gerar ata em PDF</button>
+   <button class="prim" id="bAtaSh">Enviar ata assinada ao Secretário</button>
    <a class="btn prim admBtn admRes" href="#" target="_blank" rel="noopener" hidden>Enviar ao pastor administrador</a>
    <button class="ghost" id="bCode">Copiar código de envio</button>
    <button class="ghost" id="bNew">Novo protocolo</button>
@@ -473,7 +474,7 @@ body.ro input:disabled,body.ro select:disabled,body.ro textarea:disabled{opacity
  </div>
  <div class="card">
   <h2>Assinaturas na tela</h2>
-  <p class="lead">No dia da abertura, cada um assina com o dedo aqui, no celular ou no tablet (de lado fica mais fácil). A assinatura entra sozinha na ata em Word. Quem não estiver presente assina depois, à mão, na ata impressa. Se o nome for corrigido depois, a pessoa precisa assinar de novo.</p>
+  <p class="lead">No dia da abertura, cada um assina com o dedo aqui, no celular ou no tablet (de lado fica mais fácil). Quem assinou no papel pode tocar em “Subir foto” e mandar a foto só da assinatura. As duas entram sozinhas na ata em Word. Se o nome for corrigido depois, a pessoa precisa assinar de novo.</p>
   <div class="g">
    <label>Presidente (Bispo Missionário)<input data-a="pres"></label>
    <label>Secretário(a) da Região<input data-a="secReg"></label>
@@ -487,14 +488,16 @@ body.ro input:disabled,body.ro select:disabled,body.ro textarea:disabled{opacity
   <div class="acts">
    <button class="prim" id="abSave">Enviar à Secretaria</button>
    <button class="gold" id="abAta">Gerar ata de abertura (Word)</button>
-   <button class="gold" id="abShare">Compartilhar ata (WhatsApp, e-mail)</button>
+   <button class="gold" id="abPdf">Gerar ata em PDF</button>
+   <button class="prim" id="abShare">Enviar ata assinada ao Secretário</button>
    <button class="ghost" id="abCode">Copiar código de envio</button>
    <button class="ghost" id="abNew">Nova abertura</button>
   </div>
   <p class="envst" id="abEnv"></p>
-  <p class="msg" id="abMsg">Quando terminar, toque em “Enviar à Secretaria”: os dados e as assinaturas ficam na Base. Pode enviar de novo depois de corrigir: a abertura é atualizada, não duplicada.</p>
+  <p class="msg" id="abMsg">Com as assinaturas feitas, toque em “Enviar ata assinada ao Secretário”: no celular abre o WhatsApp ou o e-mail com a ata em Word, e a abertura fica gravada na Base, com as assinaturas. Pode enviar de novo depois de corrigir: a abertura é atualizada, não duplicada.</p>
  </div>
 </main>
+<input type="file" id="sigFile" accept="image/*" hidden>
 <dialog id="sigDlg" aria-labelledby="sigWho">
  <h3 id="sigWho">Assinatura</h3>
  <p class="lead" id="sigCargo" style="margin:0 0 10px"></p>
@@ -816,7 +819,7 @@ const NAVYW='1F2A5A',GOLDW='B8860B';
 function wr(t,o={}){const z=(o.s||20)*2;
  const pr=`<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman" w:eastAsia="Times New Roman"/>${o.b?'<w:b/><w:bCs/>':''}${o.i?'<w:i/>':''}${o.c?`<w:color w:val="${o.c}"/>`:''}<w:sz w:val="${z}"/><w:szCs w:val="${z}"/></w:rPr>`;
  return String(t).split('\n').map((l,i)=>(i?`<w:r>${pr}<w:br/></w:r>`:'')+(l?`<w:r>${pr}<w:t xml:space="preserve">${xe(l)}</w:t></w:r>`:'')).join('')}
-function wp(segs,o={}){const runs=(Array.isArray(segs)?segs:[segs]).map(x=>typeof x==='string'?wr(x):x.raw?x.raw:wr(x.t,x)).join('');
+function wp(segs,o={}){if(REC)REC.push({segs:Array.isArray(segs)?segs:[segs],o});const runs=(Array.isArray(segs)?segs:[segs]).map(x=>typeof x==='string'?wr(x):x.raw?x.raw:wr(x.t,x)).join('');
  return`<w:p><w:pPr>${o.keep?'<w:keepNext/>':''}${o.kl?'<w:keepLines/>':''}<w:spacing w:before="${(o.bf??0)*20}" w:after="${(o.af??12)*20}" w:line="${o.ln||276}" w:lineRule="auto"/><w:jc w:val="${o.jc||'both'}"/></w:pPr>${runs}</w:p>`}
 /* ---------- arquivos: baixar ou compartilhar ---------- */
 function dl(blob,name){const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),4000)}
@@ -847,8 +850,9 @@ function docxBlob(B,title,imgs=[]){
  return zipBlob(files,'application/vnd.openxmlformats-officedocument.wordprocessingml.document')}
 const nrm=v=>String(v||'').trim().replace(/\s+/g,' ').toLowerCase();
 const sigOk=(store,s)=>{const v=store&&store[s.k];return v&&v.img&&nrm(v.nome)===nrm(s.nome)&&nrm(s.nome)?v:null};
-const quandoSig=v=>{const d=new Date(v.em);return isNaN(d)?'':`Assinado na tela em ${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`};
+const quandoSig=v=>{const d=new Date(v.em);return isNaN(d)?'':`${v.foto?'Assinatura em foto, enviada':'Assinado na tela'} em ${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`};
 function sigTable(list,store){
+ const rec0=REC;REC=null;if(rec0)rec0.push({sig:list.map(s=>({k:s.k,nome:s.nome,cargo:s.cargo,v:sigOk(store,s)}))});
  const imgs=[];let n=0;
  const blk=s=>{const v=sigOk(store,s);let img='';
   if(v){n++;const rid='rIdSig'+n;imgs.push({rid,name:`assinatura-${n}.png`,data:dataU8(v.img)});img=wp([{raw:drw(rid,100+n,1800000,600000,'Assinatura '+n)}],{bf:16,af:0,ln:240,jc:'left',keep:true,kl:true})}
@@ -857,9 +861,58 @@ function sigTable(list,store){
   return img+wp(segs,{bf:v?0:16,af:0,ln:240,jc:'left',kl:true})};
  const col=k=>`<w:tc><w:tcPr><w:tcW w:w="4819" w:type="dxa"/></w:tcPr>${list.filter((_,i)=>i%2===k).map(blk).join('')||'<w:p/>'}</w:tc>`;
  const xml='<w:tbl><w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="4819"/><w:gridCol w:w="4819"/></w:tblGrid>'+`<w:tr><w:trPr><w:cantSplit/></w:trPr>${col(0)}${col(1)}</w:tr></w:tbl>`;
- return{xml,imgs}}
+ REC=rec0;return{xml,imgs}}
 function sigListE(){const I=S.id,C=S.cf||{};
  return[{k:'bispo',nome:(C.diretoria||'').trim(),cargo:'Bispo Missionário'},{k:'secreg',nome:(C.secReg||'').trim(),cargo:'Secretário da Região'},{k:'sup',nome:(I.supervisor||'').trim(),cargo:'Supervisor do Distrito'+(I.distrito?' '+I.distrito.trim():'')},{k:'sai',nome:(I.sai||'').trim(),cargo:'Pastor que entrega'},{k:'entra',nome:(I.entra||'').trim(),cargo:'Pastor que recebe'}]}
+
+/* ---------- ata em PDF (mesmo texto da ata em Word) ---------- */
+let REC=null;
+function ataPdf(rec,title){
+ const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'});doc.setProperties({title,creator:'Secretaria Regional INJ Centro-Sul'});
+ const mw=t=>doc.getStringUnitWidth(t,{doKerning:false})*doc.internal.getFontSize()/doc.internal.scaleFactor;
+ const PW=210,ML=20,W=170,TOP=38,BOT=279,PT=0.3528;
+ const lg=$('#logo'),logo=/^data:image\/png/.test(lg.src)?lg.src:null,lw=32,lh=lw*((lg.naturalHeight||209)/(lg.naturalWidth||300));
+ const head=()=>{if(logo)doc.addImage(logo,'PNG',(PW-lw)/2,8,lw,lh)};
+ let y=TOP;head();const newPage=()=>{doc.addPage();head();y=TOP};
+ const rgb=c=>c?[parseInt(c.slice(0,2),16),parseInt(c.slice(2,4),16),parseInt(c.slice(4,6),16)]:[0,0,0];
+ const fnt=r=>{doc.setFont('times',r.b&&r.i?'bolditalic':r.b?'bold':r.i?'italic':'normal');doc.setFontSize(r.s||20)};
+ const tw=(t,r)=>{fnt(r);return mw(t)};
+ function lines(segs){
+  const items=[];let cur=null,sp=false;
+  segs.forEach(x=>{const r=typeof x==='string'?{t:x}:x;if(r.raw)return;String(r.t).split('\n').forEach((part,i)=>{if(i){if(cur)items.push(cur);cur=null;items.push({br:1})}
+   part.split(/( +)/).forEach(w=>{if(w==='')return;if(/^ +$/.test(w)){if(cur){items.push(cur);cur=null}sp=true;return}if(!cur){cur={runs:[],sp,w:0,s:0};sp=false}cur.runs.push({t:w,r});cur.w+=tw(w,r);cur.s=Math.max(cur.s,r.s||20)})})});
+  if(cur)items.push(cur);
+  const L=[];let ln={ws:[],w:0,s:0};
+  const spw=s=>{doc.setFont('times','normal');doc.setFontSize(s);return mw(' ')};
+  items.forEach(it=>{if(it.br){ln.hard=true;L.push(ln);ln={ws:[],w:0,s:0};return}
+   const add=(ln.ws.length?spw(it.s):0)+it.w;
+   if(ln.ws.length&&ln.w+add>W){L.push(ln);ln={ws:[],w:0,s:0};ln.ws.push(it);ln.w=it.w}else{ln.ws.push(it);ln.w+=add}ln.s=Math.max(ln.s,it.s)});
+  ln.last=true;L.push(ln);return L}
+ const lnh=(s,o)=>(s||20)*PT*1.15*((o.ln||276)/240);
+ function para(e,nextNeed=0){
+  const o=e.o||{},L=lines(e.segs);
+  const total=(o.bf||0)*PT+L.reduce((a,l)=>a+lnh(l.s||20,o),0);
+  y+=(o.bf||0)*PT;if(o.keep&&y+total+nextNeed>BOT&&y>TOP+1)newPage();
+  L.forEach(l=>{const h=lnh(l.s||20,o);if(y+h>BOT)newPage();const base=y+h*0.78;
+   const n=l.ws.length,just=o.jc!=='center'&&o.jc!=='left'&&!l.last&&!l.hard&&n>1;
+   const gap=l.ws.map((w,i)=>i?(doc.setFont('times','normal'),doc.setFontSize(w.s),mw(' ')):0);
+   let x=o.jc==='center'?ML+(W-l.w)/2:ML;const extra=just?(W-l.w)/(n-1):0;
+   l.ws.forEach((w,i)=>{x+=gap[i]+(i?extra:0);w.runs.forEach(rn=>{fnt(rn.r);doc.setTextColor(...rgb(rn.r.c));doc.text(rn.t,x,base);x+=mw(rn.t)})});
+   y+=h});
+  y+=(o.af??12)*PT}
+ const blkH=s=>(s.v?18:0)+6+4*16*PT*1.05+(s.v?14*PT*1.1:0)+2;
+ function sigs(list){
+  const cols=[list.filter((_,i)=>i%2===0),list.filter((_,i)=>i%2===1)],hh=Math.max(...cols.map(c=>c.reduce((a,s)=>a+blkH(s),0)));
+  if(y+hh>BOT)newPage();const y0=y;
+  cols.forEach((c,k)=>{let yy=y0;const x=ML+k*88;c.forEach(s=>{yy+=6;
+   if(s.v){try{doc.addImage(s.v.img,'PNG',x,yy,50,16.7)}catch(_){}yy+=18}
+   doc.setDrawColor(70);doc.setLineWidth(0.3);doc.line(x,yy,x+75,yy);yy+=1;doc.setTextColor(0,0,0);
+   const row=(t,r)=>{fnt(r);yy+=r.s*PT*1.05;doc.text(t,x,yy)};
+   row(s.nome||'Nome: ____________________',{b:true,s:16});row(s.cargo,{s:16});row('RG/RNE: ______________',{s:16});if(s.v)row(quandoSig(s.v),{i:true,s:14});yy+=2});
+  });y=y0+hh}
+ rec.forEach((e,i)=>{if(e.sig)sigs(e.sig);else para(e,rec[i+1]&&rec[i+1].sig?Math.max(...[0,1].map(k=>rec[i+1].sig.filter((_,j)=>j%2===k).reduce((a,s)=>a+blkH(s),0))):(e.o&&e.o.keep?25:0))});
+ return doc.output('blob')}
+async function ataPdfFrom(build,title){REC=[];let rec;try{await build()}finally{rec=REC;REC=null}await libs();return ataPdf(rec,title)}
 
 /* ---------- assinatura na tela ---------- */
 function renderSigs(box,list,store,w,ro){
@@ -868,7 +921,7 @@ function renderSigs(box,list,store,w,ro){
   return`<div class="sig"><div class="who"><b>${esc(s.nome||'(falta o nome)')}</b><span>${esc(s.cargo)}</span></div>`+
   `<div class="pv">${ok?`<img src="${ok.img}" alt="Assinatura de ${esc(s.nome)}">`:'Ainda não assinou'}</div>`+
   (ok?`<small class="lead" style="margin:0">${esc(quandoSig(ok))}</small>`:'')+(old?`<span class="warn">O nome mudou depois da assinatura. Assine de novo.</span>`:'')+
-  (ro?'':`<div class="sb">${ok?`<button class="ghost" data-sigdel="${s.k}" data-sw="${w}">Apagar</button>`:`<button class="prim" data-sign="${s.k}" data-sw="${w}">Assinar na tela</button>`}</div>`)+'</div>'}).join('')}
+  (ro?'':`<div class="sb">${ok?`<button class="ghost" data-sigdel="${s.k}" data-sw="${w}">Apagar</button>`:`<button class="prim" data-sign="${s.k}" data-sw="${w}">Assinar na tela</button><button class="ghost" data-sigup="${s.k}" data-sw="${w}">Subir foto</button>`}</div>`)+'</div>'}).join('')}
 function renderSigsE(){renderSigs($('#sigsE'),sigListE(),S.sig||{},'E',RO)}
 const sigDlg=$('#sigDlg'),cv=$('#sigCv'),cg=cv.getContext('2d');let sigCb=null,moves=0,last=null;
 function sizeCv(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.max(1,Math.round(r.width*d));cv.height=Math.max(1,Math.round(r.height*d));cg.setTransform(d,0,0,d,0,0);cg.lineWidth=2.8;cg.lineCap='round';cg.lineJoin='round';cg.strokeStyle=cg.fillStyle='#0b1f4a';moves=0;$('#sigErr').textContent=''}
@@ -876,8 +929,9 @@ const pt=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.cl
 cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}last=pt(e);cg.beginPath();cg.arc(last.x,last.y,1.3,0,7);cg.fill()});
 cv.addEventListener('pointermove',e=>{if(!last)return;e.preventDefault();const p=pt(e);cg.beginPath();cg.moveTo(last.x,last.y);cg.lineTo(p.x,p.y);cg.stroke();last=p;moves++});
 ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{last=null}));
-function sigPng(){
- const w=cv.width,h=cv.height,d=cg.getImageData(0,0,w,h).data;let x0=w,y0=h,x1=-1,y1=-1;
+function sigPng(){return fitSig(cv)}
+function fitSig(cv){
+ const cg=cv.getContext('2d'),w=cv.width,h=cv.height,d=cg.getImageData(0,0,w,h).data;let x0=w,y0=h,x1=-1,y1=-1;
  for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2)if(d[(y*w+x)*4+3]>30){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
  if(x1<0)return null;const pd2=10;x0=Math.max(0,x0-pd2);y0=Math.max(0,y0-pd2);x1=Math.min(w,x1+pd2);y1=Math.min(h,y1+pd2);
  const OW=480,OH=160,o=document.createElement('canvas');o.width=OW;o.height=OH;const sw=x1-x0,sh=y1-y0,sc=Math.min(OW/sw,OH/sh,2),dw=sw*sc,dh=sh*sc;
@@ -890,11 +944,29 @@ $('#sigOkB').onclick=()=>{if(moves<8){$('#sigErr').textContent='Faça a assinatu
 window.addEventListener('resize',()=>{if(sigDlg.open&&!moves)sizeCv()});
 const SIGW={E:()=>({list:sigListE(),store:S.sig||(S.sig={}),save:()=>{persist();renderSigsE()},need:()=>{go(0)},m:msg}),A:()=>({list:sigListA(),store:A.sig||(A.sig={}),save:()=>{persistA();renderSigsA()},m:t=>{$('#abMsg').textContent=t}})};
 document.addEventListener('click',e=>{
- const b=e.target.closest('[data-sign],[data-sigdel]');if(!b||RO)return;const W=SIGW[b.dataset.sw]();
+ const b=e.target.closest('[data-sign],[data-sigdel],[data-sigup]');if(!b||RO)return;const W=SIGW[b.dataset.sw]();
+ if(b.dataset.sigup){const s=W.list.find(x=>x.k===b.dataset.sigup);if(!s)return;if(!s.nome){W.m(`Preencha antes o nome de quem assina como ${s.cargo}.`);return}
+  upSig={w:b.dataset.sw,k:s.k,nome:s.nome};const f=$('#sigFile');f.value='';f.click();return}
  if(b.dataset.sigdel){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Toque de novo para apagar';setTimeout(()=>{if(b.isConnected){b.dataset.c='';b.textContent='Apagar'}},4000);return}delete W.store[b.dataset.sigdel];W.save();return}
  const s=W.list.find(x=>x.k===b.dataset.sign);if(!s)return;
  if(!s.nome){W.m(`Preencha antes o nome de quem assina como ${s.cargo}.`);return}
  openSig(s,img=>{W.store[s.k]={img,nome:s.nome,em:new Date().toISOString()};W.save();W.m(`Assinatura de ${s.nome} salva.`)})});
+
+let upSig=null;
+function sigFromImg(img){
+ const W0=img.naturalWidth||img.width,H0=img.naturalHeight||img.height,r=Math.min(1,1400/Math.max(W0,H0)),w=Math.max(1,Math.round(W0*r)),h=Math.max(1,Math.round(H0*r));
+ const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);
+ const id=x.getImageData(0,0,w,h),d=id.data,L=new Float32Array(w*h);let sum=0;
+ for(let i=0,j=0;i<d.length;i+=4,j++){const l=.299*d[i]+.587*d[i+1]+.114*d[i+2];L[j]=l;sum+=l}
+ const thr=(sum/(w*h))*0.72;let ink=0;
+ for(let i=0,j=0;i<d.length;i+=4,j++){const a=L[j]<thr?Math.min(255,Math.round((thr-L[j])/Math.max(thr,1)*560)):0;if(a)ink++;d[i]=11;d[i+1]=31;d[i+2]=74;d[i+3]=a}
+ if(ink>w*h*0.25)return{err:'A foto ficou escura ou com sombra. Fotografe só a assinatura, de perto, em papel branco e com boa luz.'};
+ x.putImageData(id,0,0);const img2=fitSig(c);return img2?{img:img2}:{err:'Não achei a assinatura na foto. Tente de novo, mais de perto.'}}
+$('#sigFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];const u=upSig;upSig=null;if(!f||!u)return;const W=SIGW[u.w]();
+ const url=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>{let r;try{r=sigFromImg(im)}catch(_){r={err:'Não foi possível ler a foto. Tente outra.'}}URL.revokeObjectURL(url);
+  if(r.err){W.m(r.err);return}W.store[u.k]={img:r.img,nome:u.nome,em:new Date().toISOString(),foto:true};W.save();W.m(`Assinatura de ${u.nome} recebida pela foto. Confira se ficou nítida; se não, toque em Apagar e tente de novo.`)};
+ im.onerror=()=>{URL.revokeObjectURL(url);W.m('Este arquivo não abre como imagem. Use uma foto (JPG ou PNG).')};im.src=url});
 
 /* ---------- abertura de nova obra ---------- */
 const AKEY='inj-abertura';
@@ -970,14 +1042,16 @@ async function makeAtaAb(){
  p({t:'ASSINATURAS',b:true,c:GOLDW,s:22},{bf:14,keep:true,jc:'left'});
  const st=sigTable(sigListA(),A.sig);B.push(st.xml,'<w:p/>');
  return docxBlob(B,'Ata de Abertura – '+obra,st.imgs)}
-const ataA=async share=>{
+const ataA=async mode=>{
  if(!(A.obra||'').trim()){amsg('Preencha o nome da obra antes de gerar a ata.');$('[data-a=obra]').focus();return}
- let blob;try{blob=await makeAtaAb()}catch(e){amsg('Não foi possível gerar a ata. Tente de novo.');return}
- const name=`Ata de Abertura - ${A.obra.trim().replace(/[^\p{L}\p{N} _-]/gu,'')}.docx`;
- const r=share?await shareFile(blob,name):(dl(blob,name),'down');if(r==='cancel')return;
+ const pdf=mode!=='word',base=`Ata de Abertura - ${A.obra.trim().replace(/[^\p{L}\p{N} _-]/gu,'')}`,name=base+(pdf?'.pdf':'.docx');
+ if(pdf)amsg('Preparando o PDF…');
+ let blob;try{blob=pdf?await ataPdfFrom(makeAtaAb,base):await makeAtaAb()}catch(e){amsg('Não foi possível gerar a ata. Verifique a internet e tente de novo.');return}
+ const r=mode==='send'?await shareFile(blob,name):(dl(blob,name),'down');if(r==='cancel'){amsg('Envio cancelado.');return}
  const L=sigListA(),ns=L.filter(x=>sigOk(A.sig,x)).length;
- amsg(r==='shared'?`Ata compartilhada, com ${ns} de ${L.length} assinaturas feitas na tela.`:`Ata de abertura pronta, com ${ns} de ${L.length} assinaturas feitas na tela. Abra no Word ou no Pages e confira. O que ficou em linha é para completar à mão.`)};
-$('#abAta').onclick=()=>ataA(false);$('#abShare').onclick=()=>ataA(true);
+ if(mode==='send'){const pre=r==='shared'?`Ata em PDF enviada com ${ns} de ${L.length} assinaturas. `:'A ata em PDF foi baixada: anexe o arquivo no WhatsApp ou no e-mail do Secretário. ';await $('#abSave').onclick();amsg(pre+$('#abMsg').textContent);return}
+ amsg(`Ata de abertura ${pdf?'em PDF ':''}pronta, com ${ns} de ${L.length} assinaturas. ${pdf?'':'Abra no Word ou no Pages e confira. '}O que ficou em linha é para completar à mão.`)};
+$('#abAta').onclick=()=>ataA('word');$('#abPdf').onclick=()=>ataA('pdf');$('#abShare').onclick=()=>ataA('send');
 const docA=()=>{const o=JSON.parse(JSON.stringify(A));o.tipo='abertura';o.etapa='abertura';o.saude=null;o.salvo=new Date().toISOString();
  o.id={cong:(A.obra||'').trim(),cidade:(A.cidade||'').trim(),distrito:(A.distrito||'').trim(),sai:'Nova obra'+((A.mae||'').trim()?' – enviada por '+A.mae.trim():''),entra:(A.resp||'').trim(),posse:A.data||''};delete o.enviado;return o};
 $('#abSave').onclick=async()=>{
@@ -1072,19 +1146,20 @@ async function makeAta(){
  const st=sigTable(sigListE(),S.sig||{});
  B.push(st.xml,'<w:p/>');
  return docxBlob(B,'Ata de Entrega – '+(I.cong||''),st.imgs)}
-const ataE=async share=>{
+const ataE=async mode=>{
  if(!S.id.cong){msg('Preencha o nome da congregação antes de gerar a ata.');go(0);return}
- let blob;try{blob=await makeAta()}catch(e){msg('Não foi possível gerar a ata. Tente de novo.');return}
- const name=`Ata de Entrega - ${(S.id.cong||'congregacao').replace(/[^\p{L}\p{N} _-]/gu,'')}.docx`;
- const r=share?await shareFile(blob,name):(dl(blob,name),'down');if(r==='cancel')return;
+ const pdf=mode!=='word',base=`Ata de Entrega - ${(S.id.cong||'congregacao').replace(/[^\p{L}\p{N} _-]/gu,'')}`,name=base+(pdf?'.pdf':'.docx');
+ if(pdf)msg('Preparando o PDF…');
+ let blob;try{blob=pdf?await ataPdfFrom(makeAta,base):await makeAta()}catch(e){msg('Não foi possível gerar a ata. Verifique a internet e tente de novo.');return}
+ const r=mode==='send'?await shareFile(blob,name):(dl(blob,name),'down');if(r==='cancel'){msg('Envio cancelado.');return}
  const ns=sigListE().filter(x=>sigOk(S.sig,x)).length;
- if(r==='shared'){msg('Ata compartilhada.'+(ns?` Vai com ${ns} assinatura(s) feita(s) na tela.`:''));return}
- msg((ns?`Ata gerada com ${ns} assinatura(s) feita(s) na tela. `:'')+(S.cf.data||S.cf.decisao?'Ata pronta, em forma de minuta e já preenchida com os dados do protocolo. Abra no Word ou no Pages e confira. Quem não assinou na tela assina à mão na cópia impressa.':'Ata gerada com os dados da pré-entrega. A Conferência (seção 9) ainda não foi preenchida, por isso os valores contados, as chaves e a decisão ficaram em branco.'))};
-$('#bAta').onclick=()=>ataE(false);$('#bAtaSh').onclick=()=>ataE(true);
+ if(mode==='send'){const pre=r==='shared'?`Ata em PDF enviada${ns?` com ${ns} assinatura(s)`:''}. `:'A ata em PDF foi baixada: anexe o arquivo no WhatsApp ou no e-mail do Secretário. ';await $('#bSave').onclick();msg(pre+$('#msg').textContent);return}
+ msg((ns?`Ata gerada com ${ns} assinatura(s). `:'')+(S.cf.data||S.cf.decisao?`Ata pronta${pdf?' em PDF':''}, em forma de minuta e já preenchida com os dados do protocolo. ${pdf?'':'Abra no Word ou no Pages e confira. '}Quem não assinou assina à mão na cópia impressa.`:'Ata gerada com os dados da pré-entrega. A Conferência (seção 9) ainda não foi preenchida, por isso os valores contados, as chaves e a decisão ficaram em branco.'))};
+$('#bAta').onclick=()=>ataE('word');$('#bAtaPdf').onclick=()=>ataE('pdf');$('#bAtaSh').onclick=()=>ataE('send');
 
 /* ---------- PDF ---------- */
 const lib=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
-let libsP;const libs=()=>libsP||(libsP=lib('vendor/jspdf.umd.min.js').then(()=>lib('vendor/jspdf.plugin.autotable.min.js')));
+let libsP;const libs=()=>libsP||(libsP=window.jspdf&&window.jspdf.jsPDF?Promise.resolve():lib('vendor/jspdf.umd.min.js').then(()=>lib('vendor/jspdf.plugin.autotable.min.js')));
 const SIT={esc:'Próprio, escriturado',semesc:'Próprio, sem escritura',alug:'Alugado',ced:'Cedido / emprestado',nao:'Não tem local',igreja:'Da igreja',pastor:'Aluguel pago pelo pastor',na:'Não se aplica',sim:'Sim'},CT={esc:'Por escrito',verb:'Verbal',nao:'Não há'},YN={sim:'Sim',nao:'Não',na:'Não se aplica',and:'Em andamento'},LV={atu:'Atualizado',par:'Parcial',nao:'Não tem / atrasado'},CS={dia:'Em dia',atr:'Atrasada',na:'Não se aplica'},DS={at:'Ativo',vago:'Sem líder',in:'Inativo'},IS={bom:'Bom',reg:'Regular',ruim:'Ruim'},NC={sim:'Emitido',sol:'Solicitado',nao:'Não solicitado'};
 async function makePdf(){
  await libs();const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
@@ -1129,7 +1204,7 @@ $('#bPdf').onclick=async()=>{msg('Gerando o PDF…');let blob;try{blob=await mak
 (async()=>{
  const h=location.hash.match(/^#ver=([zj][A-Za-z0-9_-]+)/);
  if(h){try{startRO(await readView(h[1]))}catch(e){const b=document.createElement('div');b.className='robar';b.textContent='Este link de visualização está incompleto ou não abre neste navegador. Peça ao pastor que envie de novo pelo botão “Enviar ao pastor administrador”.';$('#form').prepend(b);S=blank();RO=true;document.body.classList.add('ro')}}
- renderTables();go(0);refreshA();if(!h&&/^#nova-obra/.test(location.hash))view('ab')})();
+ renderTables();go(0);refreshA();setTimeout(()=>{libs().catch(()=>{libsP=null})},1500);if(!h&&/^#nova-obra/.test(location.hash))view('ab')})();
 }
 </script>
 </body>
