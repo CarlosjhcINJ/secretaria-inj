@@ -70,6 +70,20 @@ PUT  {API_URL}/protocolos/{pid}    -> grava ou substitui o protocolo (corpo JSON
 - Campos novos para a ata: "Data da reunião da Diretoria" (seção 1) e "Chaves entregues" (seção 9).
 - O arquivo .docx é montado no próprio navegador (função `makeAta()`), sem biblioteca externa. Abre no Word e no Pages.
 
+## Abertura de nova obra (desde 24/12/2026)
+
+- Botão "Nova obra" no topo (ou o endereço com `#nova-obra` no fim). Formulário de uma página: a nova obra, local de culto, quem envia e quem conduz (pastor, cartão de pregador, licença local ou obreiro, com pastor administrador quando não é pastor), autorização (Diretoria Regional ou Conselho Missionário, ata e data), funcionamento, cerimônia, presentes e acordos.
+- "Gerar ata de abertura (Word)" monta a Ata de Abertura no mesmo padrão da ata de entrega (minuta justificada, Times 20, logo da INJ), com base no Regulamento Interno, Art. XVI, letras A, B e C. O que não foi preenchido sai em linha para completar à mão.
+- Rascunho salvo no navegador (chave `inj-abertura`). "Enviar à Secretaria" grava na mesma Base (Apps Script sem mudança), com `tipo: 'abertura'` e `etapa: 'abertura'`. Na Base aparece como "Nova obra · responsável", e "Abrir" leva ao formulário de abertura. O código de envio (INJPROT1) também serve para aberturas.
+
+## Assinaturas na tela (desde 24/12/2026)
+
+- Na ata de entrega (seção 10) e na de abertura, cada signatário toca em "Assinar na tela" e assina com o dedo. A assinatura vira uma imagem PNG (fundo transparente) guardada no protocolo (`sig`), vai para a Base com o envio e entra no Word acima da linha, com "Assinado na tela em data e hora".
+- A assinatura fica presa ao nome: se o nome for corrigido depois, ela não entra na ata e a pessoa assina de novo.
+- Novo campo "Secretário(a) da Região" (entrega) para a assinatura dele.
+- "Compartilhar ata (WhatsApp, e-mail)" abre o menu de compartilhar do celular com o arquivo .docx; no computador, baixa o arquivo.
+- O link do pastor administrador não leva as assinaturas.
+
 ## Código de envio (WhatsApp)
 
 O botão "Copiar código de envio" gera um texto `INJPROT1:` + o JSON do protocolo em Base64 (UTF-8). Em "Base da Secretaria → Importar", o secretário cola esse texto e o protocolo abre no formulário. Isso funciona mesmo sem servidor.
