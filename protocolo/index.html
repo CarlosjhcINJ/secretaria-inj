@@ -380,9 +380,8 @@ body.ro input:disabled,body.ro select:disabled,body.ro textarea:disabled{opacity
   <label class="ck ckConf"><input type="checkbox" id="incConf">Incluir a situação pastoral (confidencial) no PDF</label>
   <div class="acts">
    <button class="prim" id="bSave">Enviar à Secretaria</button>
-   <button class="gold" id="bPdf">Baixar PDF</button>
-   <button class="gold" id="bAta">Gerar ata de entrega (Word)</button>
-   <button class="gold" id="bAtaPdf">Gerar ata em PDF</button>
+   <button class="gold" id="bPdf">Baixar ata e protocolo (PDF)</button>
+   <button class="ghost" id="bAta">Minuta em Word (para editar)</button>
    <button class="prim" id="bAtaSh">Enviar ata assinada ao Secretário</button>
    <a class="btn prim admBtn admRes" href="#" target="_blank" rel="noopener" hidden>Enviar ao pastor administrador</a>
    <button class="ghost" id="bCode">Copiar código de envio</button>
@@ -1152,14 +1151,14 @@ async function makeAta(){
  return docxBlob(B,'Ata de Entrega – '+(I.cong||''),st.imgs)}
 const ataE=async mode=>{
  if(!S.id.cong){msg('Preencha o nome da congregação antes de gerar a ata.');go(0);return}
- const pdf=mode!=='word',base=`Ata de Entrega - ${(S.id.cong||'congregacao').replace(/[^\p{L}\p{N} _-]/gu,'')}`,name=base+(pdf?'.pdf':'.docx');
+ const pdf=mode!=='word',base=`Ata de Entrega - ${(S.id.cong||'congregacao').replace(/[^\p{L}\p{N} _-]/gu,'')}`,name=base+(pdf?'.pdf':'.docx');if(pdf)S.saude=scores().geral;
  if(pdf)msg('Preparando o PDF…');
- let blob;try{blob=pdf?await ataPdfFrom(makeAta,base):await makeAta()}catch(e){msg('Não foi possível gerar a ata. Verifique a internet e tente de novo.');return}
+ let blob;try{blob=pdf?await makePdf():await makeAta()}catch(e){msg('Não foi possível gerar a ata. Verifique a internet e tente de novo.');return}
  const r=mode==='send'?await shareFile(blob,name):(dl(blob,name),'down');if(r==='cancel'){msg('Envio cancelado.');return}
  const ns=sigListE().filter(x=>sigOk(S.sig,x)).length;
  if(mode==='send'){const pre=r==='shared'?`Ata em PDF enviada${ns?` com ${ns} assinatura(s)`:''}. `:'A ata em PDF foi baixada: anexe o arquivo no WhatsApp ou no e-mail do Secretário. ';await $('#bSave').onclick();msg(pre+$('#msg').textContent);return}
  msg((ns?`Ata gerada com ${ns} assinatura(s). `:'')+(S.cf.data||S.cf.decisao?`Ata pronta${pdf?' em PDF':''}, em forma de minuta e já preenchida com os dados do protocolo. ${pdf?'':'Abra no Word ou no Pages e confira. '}Quem não assinou assina à mão na cópia impressa.`:'Ata gerada com os dados da pré-entrega. A Conferência (seção 9) ainda não foi preenchida, por isso os valores contados, as chaves e a decisão ficaram em branco.'))};
-$('#bAta').onclick=()=>ataE('word');$('#bAtaPdf').onclick=()=>ataE('pdf');$('#bAtaSh').onclick=()=>ataE('send');
+$('#bAta').onclick=()=>ataE('word');$('#bAtaSh').onclick=()=>ataE('send');
 
 /* ---------- PDF ---------- */
 const lib=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
@@ -1169,13 +1168,16 @@ async function makePdf(){
  await libs();const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
  const W=210,M=14,NAVY=[24,90,157],GOLD=[246,180,44];let y=0;
  const R=scores(),T=totals(),P=allPend(),I=S.id;
- const head=()=>{doc.setFillColor(...NAVY);doc.rect(0,0,W,30,'F');try{doc.setFillColor(255,255,255);doc.roundedRect(M,4,30,22,2,2,'F');doc.addImage($('#logo').src,'PNG',M+1.5,5.5,27,19)}catch(e){}doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text('Protocolo de Entrega da Congregação',M+36,14);doc.setFont('helvetica','normal');doc.setFontSize(12);doc.text('Igreja do Nome de Jesus · Região Centro-Sul · Secretaria Regional',M+36,21);doc.setTextColor(20,32,51);y=38};
+ const head=()=>{doc.setFillColor(...NAVY);doc.rect(0,0,W,30,'F');try{doc.setFillColor(255,255,255);doc.roundedRect(M,4,30,22,2,2,'F');doc.addImage($('#logo').src,'PNG',M+1.5,5.5,27,19)}catch(e){}doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text('Ata de Entrega da Congregação',M+36,14);doc.setFont('helvetica','normal');doc.setFontSize(12);doc.text('Igreja do Nome de Jesus · Região Centro-Sul · Secretaria Regional',M+36,21);doc.setTextColor(20,32,51);y=38};
  const need=h=>{if(y+h>282){doc.addPage();y=18}};
  const h2=t=>{need(14);doc.setFillColor(...GOLD);doc.rect(M,y-4.5,3,6.5,'F');doc.setFont('helvetica','bold');doc.setFontSize(15);doc.setTextColor(...NAVY);doc.text(t,M+6,y);doc.setTextColor(20,32,51);y+=5};
- const tbl=(head,body,opt={})=>{if(!body.length)return;need(head?24:14);doc.autoTable({startY:y,head:head?[head]:undefined,body,margin:{left:M,right:M},styles:{fontSize:12,cellPadding:2.4,lineColor:[221,227,236],lineWidth:.2},headStyles:{fillColor:NAVY,textColor:255},alternateRowStyles:{fillColor:[244,246,250]},...opt});y=doc.lastAutoTable.finalY+7};
+ const tbl=(head,body,opt={})=>{if(!body.length)return;if(head){const keep=head.map((_,j)=>j===0||body.some(r=>String(r[j]??'').trim()!==''));if(keep.includes(false)){const cs=opt.columnStyles;head=head.filter((_,j)=>keep[j]);body=body.map(r=>r.filter((_,j)=>keep[j]));if(cs){const n={};let k=0;keep.forEach((v,j)=>{if(v){if(cs[j])n[k]=cs[j];k++}});opt={...opt,columnStyles:n}}}}need(head?24:14);doc.autoTable({startY:y,head:head?[head]:undefined,body,margin:{left:M,right:M},styles:{fontSize:12,cellPadding:2.4,lineColor:[221,227,236],lineWidth:.2},headStyles:{fillColor:NAVY,textColor:255},alternateRowStyles:{fillColor:[244,246,250]},...opt});y=doc.lastAutoTable.finalY+7};
  const kv=rows=>tbl(null,rows.filter(r=>r[1]!==''&&r[1]!=null),{columnStyles:{0:{fontStyle:'bold',cellWidth:66}},theme:'plain'});
  const para=t=>{if(!t)return;doc.setFont('helvetica','normal');doc.setFontSize(12.5);const L=doc.splitTextToSize(t,W-2*M);need(L.length*5.8+3);doc.text(L,M,y);y+=L.length*5.8+4};
  head();
+ {const C=S.cf||{},dt=pd(C.data)||pd(I.despedida),pres=(C.diretoria||'').trim(),B='______';
+  doc.setFont('helvetica','bold');doc.setFontSize(12.5);doc.text(`Ata nº ${B} / SEC-REG-CS / ${dt?dt.getFullYear():'20__'}`,M,y);y+=7;
+  para(`${dt?`Em ${dt.getDate()} de ${MESES[dt.getMonth()]} de ${dt.getFullYear()}`:'Em ____ de ____________ de ______'}${C.hora?', às '+C.hora.replace(':','h'):''}, na Congregação ${(I.cong||'').trim()} da Igreja do Nome de Jesus${I.cidade?', em '+I.cidade.trim():''}, reuniram-se${pres?', sob a presidência de '+pres+',':''} os abaixo assinados para conferir e registrar a entrega da congregação de ${(I.sai||'').trim()||'______'} a ${(I.entra||'').trim()||'______'}, por decisão da Diretoria da Região Centro-Sul${I.ata?' (Ata '+I.ata.trim()+(I.ataData?', de '+fd(I.ataData):'')+')':''} e conforme o Regulamento Interno, Art. 14, § 65. O que foi entregue e conferido fica registrado a seguir.`)}
  kv([['Congregação',I.cong],['Cidade / UF',I.cidade],['Distrito',I.distrito],['Supervisor do distrito',I.supervisor],['Tipo',I.tipo],['Pastor que sai',[I.sai,CONDS[I.condSai]].filter(Boolean).join(' · ')],['Pastor que entra',[I.entra,CONDS[I.condEntra]].filter(Boolean).join(' · ')],['Pastor administrador',[I.adm,I.admTel].filter(Boolean).join(' · ')],['Despedida',fd(I.despedida)],['Posse',fd(I.posse)],['Ata da Diretoria',[I.ata,fd(I.ataData)].filter(Boolean).join(' · ')],['Tempo na congregação',I.tempo]]);
  h2('Resumo da saúde administrativa');
  need(60);doc.setFont('helvetica','bold');doc.setFontSize(30);const gc=R.geral==null?[154,167,184]:R.geral>=80?[47,154,79]:R.geral>=50?[224,160,0]:[210,65,47];doc.setTextColor(...gc);doc.text(R.geral==null?'–':R.geral+'%',M,y+10);doc.setFontSize(12.5);doc.setTextColor(20,32,51);doc.text(apto()?['Apta para entrega']:['Ainda não apta:','faltam os Nada Consta'],M,y+17);
@@ -1187,22 +1189,33 @@ async function makePdf(){
  h2('Imóvel');kv([['Local de culto',SIT[S.imo.sit]||''],['Em nome de',S.imo.nome||''],['Aluguel',S.imo.valor?brl(num(S.imo.valor)):''],['Em dia',YN[S.imo.emdia]||''],['Contrato',CT[S.imo.contrato]||''],['Feito com',S.imo.com||''],['Vencimento',fd(S.imo.venc)],...DOCLOC.map(([k,l])=>[l,YN[S.docl[k]]||'']),['Casa pastoral',SIT[S.casa.sit]||''],['Valor',S.casa.valor?brl(num(S.casa.valor)):''],['Em dia',YN[S.casa.emdia]||''],['Contrato',CT[S.casa.contrato]||''],['Vencimento',fd(S.casa.venc)]]);para(S.imo.obs);
  h2('Finanças');kv([['Caixa (notas + moedas)',brl(T.caixa)],['Banco',brl(T.banco)],['Banco / tipo',[S.fin.bancoNome,S.fin.tipo].filter(Boolean).join(' · ')],['Titular',S.fin.titular||''],['Agência / conta',[S.fin.ag,S.fin.conta].filter(Boolean).join(' / ')],['Envios em dia',YN[S.fin.envios]||''],['Último mês enviado',S.fin.ultEnvio||''],['Ajuda do fundo (manutenção)',S.fin.ajMan?brl(num(S.fin.ajMan)):''],['Ajuda do fundo (aluguel)',S.fin.ajAlu?brl(num(S.fin.ajAlu)):'']]);
  tbl(['Entrada','Recolhe','Último mês','Média mensal'],S.fin.of.filter(o=>o.rec||o.ult||o.med).map(o=>[o.n,o.rec?'Sim':'',o.ult?brl(num(o.ult)):'',o.med?brl(num(o.med)):'']));
- tbl(['Conta','Situação','Observação'],S.fin.contas.filter(c=>c.st).map(c=>[c.n,CS[c.st],c.obs||'']));
+ tbl(['Conta','Situação','Observação'],S.fin.contas.filter(c=>c.st&&c.st!=='na').map(c=>[c.n,CS[c.st],c.obs||'']));
  tbl(['Credor','Descrição','Valor','Vencimento'],S.fin.dividas.filter(d=>d.cred||d.val).map(d=>[d.cred,d.desc,brl(num(d.val)),fd(d.venc)]));
  kv([['Contabilidade entregue',CONTAB.filter((_,i)=>S.fin.contab[i]).join(', ')||'Nenhum documento']]);para(S.fin.obs);
  h2('Inventário');kv([['Data do inventário',fd(S.inv.data)],['Fotos enviadas',S.inv.fotos?'Sim':'Não']]);tbl(['Item','Qtd.','Estado','Onde está','Observação'],S.inv.itens.filter(x=>x.n).map(x=>[x.n,x.q,IS[x.st]||'',x.loc,x.obs]));
  if($('#incConf').checked){h2('Situação pastoral (confidencial)');kv([['Membros afastados',S.pas.afastados||''],['Disciplinas em andamento',S.pas.disciplinas||''],['Famílias em situação delicada',S.pas.familias||''],['Conflitos e alertas',S.pas.conflitos||''],['O que funciona bem',S.pas.bem||''],['Conselho ao pastor que chega',S.pas.conselho||'']])}
- h2('Nada Consta e anexos');kv([['Tesouraria Regional',[NC[S.nc.tes],fd(S.nc.tesData)].filter(Boolean).join(' · ')],['Associação Betel',[NC[S.nc.betel],fd(S.nc.betelData)].filter(Boolean).join(' · ')],['Relatório de envios',S.nc.relEnvios?'Anexado':'Não'],['Contratos',S.nc.contratos?'Anexados':'Não'],['Orçamento anual',S.nc.orcamento?'Anexado':'Não'],['Escritura / documento',S.nc.escritura?'Anexado':'Não'],['Exceção do Conselho',S.nc.excecao?('Sim. '+(S.nc.excRef||'')):'']]);
- h2('Conferência no dia');const cc=num(S.cf.notas)+num(S.cf.moedas);
- kv([['Data e hora',[fd(S.cf.data),S.cf.hora].filter(Boolean).join(' · ')],['Caixa contado',(S.cf.notas||S.cf.moedas)?brl(cc):''],['Banco conferido',S.cf.banco?brl(num(S.cf.banco)):''],['Chaves entregues',S.cf.chaves||''],['Diferença com o declarado',(S.cf.notas||S.cf.moedas||S.cf.banco)?brl(cc+num(S.cf.banco)-T.saldo):''],...AVAL.map(([k,l])=>[l,S.cf.aval?.[k]||'']),['Qualificação geral',S.cf.aval?.geral||''],['Decisão',{aprov:'Entrega aprovada',pend:'Aprovada com pendências',nao:'Não aprovada'}[S.cf.decisao]||'']]);
- tbl(['Área','Conferido','Observação'],AREAS.map(([k,l],i)=>[l,S.cf.areas?.[i]?.ok?'Sim':'',S.cf.areas?.[i]?.obs||'']));
- if(S.cf.recom){doc.setFont('helvetica','bold');doc.setFontSize(12.5);need(10);doc.text('Recomendações',M,y);y+=5;para(S.cf.recom)}
- need(125);h2('Assinaturas');const sig=[['Pastor que sai',I.sai],['Pastor que entra',I.entra],['Secretário(a) local',S.lid.secNome],['Tesoureiro(a) local',S.lid.tesNome],['Membro da Diretoria',S.cf.diretoria],['Membro do Conselho Missionário',S.cf.conselho]];
- y+=10;sig.forEach((s,i)=>{const x=i%2?M+95:M;if(i%2===0&&i)y+=28;need(28);doc.setDrawColor(120);doc.line(x,y,x+85,y);doc.setFont('helvetica','bold');doc.setFontSize(11.5);doc.text(s[0],x,y+5);doc.setFont('helvetica','normal');doc.text(s[1]||'',x,y+10);doc.text('RG/RNE: ____________________',x,y+15)});
- const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(9.5);doc.setTextColor(120);doc.text(`Protocolo de Entrega · ${I.cong||''} · gerado em ${new Date().toLocaleDateString('pt-BR')} · página ${i} de ${n}`,M,292)}
+ h2('Nada Consta e anexos');kv([['Tesouraria Regional',[NC[S.nc.tes],fd(S.nc.tesData)].filter(Boolean).join(' · ')],['Associação Betel',[NC[S.nc.betel],fd(S.nc.betelData)].filter(Boolean).join(' · ')],['Anexos',[S.nc.relEnvios&&'relatório de envios',S.nc.contratos&&'contratos',S.nc.orcamento&&'orçamento anual',S.nc.escritura&&'escritura ou documento do imóvel'].filter(Boolean).join(', ')],['Exceção do Conselho',S.nc.excecao?('Sim. '+(S.nc.excRef||'')):'']]);
+ const cc=num(S.cf.notas)+num(S.cf.moedas),CF=S.cf||{},temCf=!!(CF.data||CF.decisao||CF.notas||CF.moedas||CF.banco||CF.chaves||(CF.areas||[]).some(x=>x&&(x.ok||x.obs)));
+ if(temCf){h2('Conferência no dia');
+  kv([['Data e hora',[fd(CF.data),CF.hora].filter(Boolean).join(' · ')],['Caixa contado',(CF.notas||CF.moedas)?brl(cc):''],['Banco conferido',CF.banco?brl(num(CF.banco)):''],['Chaves entregues',CF.chaves||''],['Diferença com o declarado',(CF.notas||CF.moedas||CF.banco)?brl(cc+num(CF.banco)-T.saldo):''],...AVAL.map(([k,l])=>[l,CF.aval?.[k]||'']),['Qualificação geral',CF.aval?.geral||'']]);
+  tbl(['Área','Conferido','Observação'],AREAS.map(([k,l],i)=>[l,CF.areas?.[i]?.ok?'Sim':'',CF.areas?.[i]?.obs||'']).filter(r=>r[1]||r[2]))}
+ h2('Decisão e encerramento');
+ const dec={aprov:'A entrega foi aprovada.',pend:'A entrega foi aprovada com as pendências registradas acima.',nao:'A entrega não foi aprovada.'}[CF.decisao]||'Decisão: (  ) aprovada   (  ) aprovada com pendências   (  ) não aprovada.';
+ para(dec+(CF.recom?' Recomendações ao novo pastor: '+CF.recom.trim().replace(/\.?$/,'.'):''));
+ para(`${(I.sai||'').trim()||'______'} declara que entregou a congregação, os livros, os bens, as chaves e os valores aqui descritos. ${(I.entra||'').trim()||'______'} declara que os recebeu nessas condições e assume a condução da congregação a partir desta data. Nada mais havendo a tratar, lavrou-se esta ata, que, lida e aprovada, vai assinada pelos presentes.`);
+ {const dt=pd(CF.data)||pd(I.despedida);para(`${(I.cidade||'').trim()||'______'}, ${dt?`${dt.getDate()} de ${MESES[dt.getMonth()]} de ${dt.getFullYear()}`:'____ de ____________ de ______'}.`)}
+ const SL=sigListE().map(x=>({...x,v:sigOk(S.sig,x)}));
+ need(30);h2('Assinaturas');y+=2;
+ const bh=x=>(x.v?19:8)+17;const cols=[SL.filter((_,i)=>i%2===0),SL.filter((_,i)=>i%2===1)];
+ need(Math.max(...cols.map(c=>c.reduce((a,x)=>a+bh(x),0))));const y0=y;let ymax=y0;
+ cols.forEach((c,k)=>{let yy=y0;const x=k?M+95:M;c.forEach(s2=>{if(s2.v){try{doc.addImage(s2.v.img,'PNG',x,yy,48,16)}catch(_){}yy+=17}else yy+=8;
+  doc.setDrawColor(120);doc.line(x,yy,x+85,yy);doc.setTextColor(20,32,51);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(s2.nome||'Nome: ____________________',x,yy+5);doc.setFont('helvetica','normal');doc.text(s2.cargo,x,yy+10);
+  if(s2.v){doc.setFont('helvetica','italic');doc.setFontSize(10.5);doc.text(quandoSig(s2.v),x,yy+15)}else doc.text('RG/RNE: ____________________',x,yy+15);
+  yy+=17+2});ymax=Math.max(ymax,yy)});y=ymax;
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(9.5);doc.setTextColor(120);doc.text(`Ata e Protocolo de Entrega · ${I.cong||''} · gerado em ${new Date().toLocaleDateString('pt-BR')} · página ${i} de ${n}`,M,292)}
  return doc.output('blob')}
-$('#bPdf').onclick=async()=>{msg('Gerando o PDF…');let blob;try{blob=await makePdf()}catch(e){msg('Não foi possível gerar o PDF (verifique se a pasta vendor está junto do index.html). Tente de novo.');return}
- const name=`Protocolo de Entrega - ${(S.id.cong||'congregacao').replace(/[^\p{L}\p{N} _-]/gu,'')}.pdf`;
+$('#bPdf').onclick=async()=>{msg('Gerando o PDF…');S.saude=scores().geral;let blob;try{blob=await makePdf()}catch(e){msg('Não foi possível gerar o PDF (verifique se a pasta vendor está junto do index.html). Tente de novo.');return}
+ const name=`Ata e Protocolo de Entrega - ${(S.id.cong||'congregacao').replace(/[^\p{L}\p{N} _-]/gu,'')}.pdf`;
  const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),4000);msg('PDF pronto.')};
 
 (async()=>{

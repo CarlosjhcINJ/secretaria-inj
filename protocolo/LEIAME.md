@@ -86,6 +86,12 @@ PUT  {API_URL}/protocolos/{pid}    -> grava ou substitui o protocolo (corpo JSON
 - "Enviar ata assinada ao Secretário" gera o PDF, abre o menu de compartilhar do celular (WhatsApp, e-mail) e grava o protocolo na Base. No computador, baixa o PDF para anexar e grava na Base.
 - O link do pastor administrador não leva as assinaturas.
 
+## Ata e protocolo num só documento (desde 24/12/2026)
+
+- "Baixar ata e protocolo (PDF)" e "Enviar ata assinada ao Secretário" geram o mesmo PDF: o protocolo vira a ata. Abre com número da ata e um parágrafo de abertura (data, presidente, decisão da Diretoria, RI Art. 14, § 65), segue com os dados conferidos e fecha com decisão, declaração de quem entrega e de quem recebe, local e data e as 5 assinaturas (com as feitas na tela ou por foto).
+- Saiu o que era só burocracia: colunas vazias das tabelas, contas "não se aplica", anexos não entregues (já aparecem nas pendências) e a seção Conferência quando ninguém a preencheu. As assinaturas de secretário local, tesoureiro local e Conselho Missionário saíram; ficam as mesmas 5 da ata.
+- A minuta em Word continua, como opção para editar. Os dados da Base não mudaram.
+
 ## Código de envio (WhatsApp)
 
 O botão "Copiar código de envio" gera um texto `INJPROT1:` + o JSON do protocolo em Base64 (UTF-8). Em "Base da Secretaria → Importar", o secretário cola esse texto e o protocolo abre no formulário. Isso funciona mesmo sem servidor.
