@@ -106,8 +106,8 @@ td input,td select{min-height:40px;padding:7px 9px}
    <label>Ata da Diretoria que decidiu<input data-k="id.ata" placeholder="Ex.: 003-INJ.SRCSUL"></label>
    <label>Data da reunião da Diretoria<input type="date" data-k="id.ataData"></label>
    <label>Tempo do pastor na congregação<input data-k="id.tempo" placeholder="Ex.: 6 anos"></label>
-   <label>Quem entrega é<select data-k="id.condSai"><option value=""></option><option value="pastor">Pastor</option><option value="cartao">Cartão de pregador</option><option value="licenca">Licença local</option></select></label>
-   <label>Quem assume é<select data-k="id.condEntra"><option value=""></option><option value="pastor">Pastor</option><option value="cartao">Cartão de pregador</option><option value="licenca">Licença local</option></select></label>
+   <label>Quem entrega é<select data-k="id.condSai"><option value=""></option><option value="enc">Encarregado</option><option value="cartao">Obreiro com cartão de pregador</option><option value="licenca">Pastor com licença local</option><option value="geral">Pastor com licença geral</option><option value="ord">Pastor com licença de ordenação</option><option value="pastor">Pastor (categoria antiga: escolha uma acima)</option></select></label>
+   <label>Quem assume é<select data-k="id.condEntra"><option value=""></option><option value="enc">Encarregado</option><option value="cartao">Obreiro com cartão de pregador</option><option value="licenca">Pastor com licença local</option><option value="geral">Pastor com licença geral</option><option value="ord">Pastor com licença de ordenação</option><option value="pastor">Pastor (categoria antiga: escolha uma acima)</option></select></label>
   </div>
   <div id="admBox" hidden>
    <h3>Pastor administrador</h3>
@@ -453,7 +453,7 @@ body.ro input:disabled,body.ro select:disabled,body.ro textarea:disabled{opacity
    <label>Outros apoios<input data-a="apoio" placeholder="Ex.: sócios missionários"></label>
    <label>Responsável pela obra<input data-a="resp" placeholder="Ex.: Pr. Fair Cabezas Castro"></label>
    <label>Esposa do responsável<input data-a="esposa"></label>
-   <label>O responsável é<select data-a="cond"><option value=""></option><option value="pastor">Pastor</option><option value="cartao">Cartão de pregador</option><option value="licenca">Licença local</option><option value="obreiro">Obreiro</option></select></label>
+   <label>O responsável é<select data-a="cond"><option value=""></option><option value="enc">Encarregado</option><option value="cartao">Obreiro com cartão de pregador</option><option value="licenca">Pastor com licença local</option><option value="geral">Pastor com licença geral</option><option value="ord">Pastor com licença de ordenação</option><option value="pastor">Pastor (categoria antiga: escolha uma acima)</option><option value="obreiro">Obreiro (categoria antiga: escolha uma acima)</option></select></label>
    <label>De onde vem<select data-a="origem"><option value=""></option><option value="local">Outra congregação desta região</option><option value="distrito">Outro distrito</option><option value="regiao">Outra região (reforço)</option><option value="novo">Entra no ministério com esta obra</option></select></label>
    <label>Detalhe (de onde)<input data-a="origemDet" placeholder="Ex.: Sapucaia do Sul"></label>
   </div>
@@ -835,8 +835,9 @@ let cNA=0;function newA(){const bs=[$('#abNew'),$('#curNewA')].filter(Boolean);
 function alert0(t){const b=$('#curE');const a=$('#curA');[b,a].forEach(x=>{if(x){const s=x.querySelector('.cs');if(s){s.className='cs no';s.textContent=t}}})}
 
 /* ---------- pastor administrador ---------- */
-const CONDS={pastor:'Pastor',cartao:'Cartão de pregador',licenca:'Licença local'};
-const needAdm=()=>['cartao','licenca'].includes(S.id.condSai)||['cartao','licenca'].includes(S.id.condEntra)||!!(S.id.adm||S.id.admTel);
+const CONDS={enc:'Encarregado',cartao:'Obreiro com cartão de pregador',licenca:'Pastor com licença local',geral:'Pastor com licença geral',ord:'Pastor com licença de ordenação',pastor:'Pastor',obreiro:'Obreiro'};
+const COND_ADM=['enc','cartao','licenca','obreiro'];
+const needAdm=()=>COND_ADM.includes(S.id.condSai)||COND_ADM.includes(S.id.condEntra)||!!(S.id.adm||S.id.admTel);
 const VIEW_URL='https://carlosjhcinj.github.io/secretaria-inj/protocolo/';
 const b64u=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const ub64=s=>{const b=atob(s.replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
@@ -1094,12 +1095,12 @@ let A;try{A=JSON.parse(localStorage.getItem(AKEY)||'null')}catch(e){A=null}
 if(!A||A.tipo!=='abertura')A=blankA();if(!A.pid)A.pid=uid();if(!A.sig)A.sig={};
 let saveA;function persistA(){if(RO)return;clearTimeout(saveA);saveA=setTimeout(()=>{try{localStorage.setItem(AKEY,JSON.stringify(A))}catch(e){}},300);schedA()}
 const amsg=t=>{$('#abMsg').textContent=t};
-const encar=c=>['cartao','licenca','obreiro'].includes(c);
+const encar=c=>COND_ADM.includes(c);
 function sigBaseA(){const t=v=>(v||'').trim(),L=[
  {k:'bispo',nome:t(A.pres),cargo:'Bispo Missionário'},{k:'secreg',nome:t(A.secReg),cargo:'Secretário da Região'},
  ...(A.supPres==='nao'?[]:[{k:'sup',nome:t(A.supervisor),cargo:'Supervisor do Distrito'+(A.distrito?' '+t(A.distrito):'')}])];
  if(t(A.mae)||t(A.maePastor))L.push({k:'mae',nome:t(A.maePastor),cargo:'Pastor da congregação que envia'+(t(A.mae)?' ('+t(A.mae)+')':'')});
- L.push({k:'resp',nome:t(A.resp),cargo:encar(A.cond)?'Encarregado da nova obra':'Pastor da nova obra'});
+ L.push({k:'resp',nome:t(A.resp),cargo:['enc','cartao','obreiro'].includes(A.cond)?'Encarregado da nova obra':'Pastor da nova obra'});
  if(encar(A.cond)||t(A.adm))L.push({k:'adm',nome:t(A.adm),cargo:'Pastor administrador'});
  if(t(A.t1))L.push({k:'t1',nome:t(A.t1),cargo:'Testemunha'});if(t(A.t2))L.push({k:'t2',nome:t(A.t2),cargo:'Testemunha'});
  return L}
@@ -1130,7 +1131,7 @@ async function makeAtaAb(){
  const autor=A.autor==='cons'?'do Conselho Missionário':'da Diretoria da Região Centro-Sul';
  p([bl('Fundamento.'),` Por decisão ${autor}, tomada em reunião de ${A.ataData?fd(A.ataData):D0}${t(A.ataLocal)?', em '+t(A.ataLocal)+',':''} e registrada na Ata ${t(A.ata)||L}, e conforme o Regulamento Interno, Artigo XVI, letra C (Abertura de novas obras), a Igreja do Nome de Jesus estende a sua obra a ${obra||SL}. A nova obra não é uma igreja à parte: leva o nome Igreja do Nome de Jesus, conserva a mesma doutrina e fica sob o mesmo governo da Igreja (Regulamento Interno, Artigo XVI, letra A).`]);
  const mae=t(A.mae),mp=t(A.maePastor);
- const CONDT={pastor:'como pastor',cartao:'como encarregado, com cartão de pregador',licenca:'como encarregado, com licença local',obreiro:'como obreiro encarregado'};
+ const CONDT={enc:'como encarregado',cartao:'como encarregado, obreiro com cartão de pregador',licenca:'como pastor com licença local',geral:'como pastor com licença geral',ord:'como pastor com licença de ordenação',pastor:'como pastor',obreiro:'como obreiro encarregado'};
  const ORIG={local:'vem de outra congregação desta região',distrito:'vem de outro distrito',regiao:'vem de outra região, como reforço',novo:'entra no ministério com esta obra'};
  let cond=`A obra fica sob a condução ${deR}${esp?` e de sua esposa, irmã ${esp}`:''}${CONDT[A.cond]?', '+CONDT[A.cond]:''}${adm?`, sob a supervisão do pastor administrador ${adm}`:enc?`, sob a supervisão do pastor administrador ${SL}`:''}.`;
  if(ORIG[A.origem])cond+=` ${resp?(prT?'O ':'')+resp:'O responsável'} ${ORIG[A.origem]}${t(A.origemDet)?' ('+t(A.origemDet)+')':''}.`;
@@ -1196,7 +1197,8 @@ async function makeAta(){
  const lista=a=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' e '+a.at(-1);
  const dt=pd(C.data)||pd(I.despedida);
  const cid=(I.cidade||'').split(/\s*[\/\-–]\s*/).filter(Boolean),cidade=cid.length>1?cid.slice(0,-1).join(' ')+'/'+cid.at(-1):(cid[0]||'');
- const encS=['cartao','licenca'].includes(I.condSai),encE=['cartao','licenca'].includes(I.condEntra);
+ const encS=['enc','cartao'].includes(I.condSai),encE=['enc','cartao'].includes(I.condEntra);
+ const CONDA={enc:'como encarregado',cartao:'como encarregado (obreiro com cartão de pregador)',licenca:'pastor com licença local',geral:'pastor com licença geral',ord:'pastor com licença de ordenação'};
  const sai=(I.sai||'').trim(),entra=(I.entra||'').trim(),adm=(I.adm||'').trim(),pres=(C.diretoria||'').trim();
  const brlN=v=>brl(num(v));
  // título
@@ -1207,7 +1209,7 @@ async function makeAta(){
  const quando=dt?(dt.getDate()===1?'Ao primeiro dia':`Aos ${ext(dt.getDate())} dias`)+` do mês de ${MESES[dt.getMonth()]} de ${anoExt(dt.getFullYear())}`:'Aos ______ dias do mês de ____________ de ________';
  p([`${quando}, às ${C.hora?C.hora.replace(':','h'):'______'} horas, depois do culto de Despedida, reuniram-se na Congregação ${(I.cong||'').trim()} da Igreja do Nome de Jesus${cidade?', em '+cidade:''}${I.distrito?', Distrito '+I.distrito.trim():''}, tendo como presidente ${pres||SL}, os abaixo assinados, para conferir e registrar a entrega da congregação.`]);
  // fundamento
- const conduz=entra?`${entra}${encE?`, como encarregado (${CONDS[I.condEntra].toLowerCase()})`:''}`:SL;
+ const conduz=entra?`${entra}${CONDA[I.condEntra]?', '+CONDA[I.condEntra]:''}`:SL;
  p([bl('Fundamento.'),` Por decisão da Diretoria da Região Centro-Sul, registrada na Ata ${I.ata?I.ata.trim():L}, de ${I.ataData?fd(I.ataData):'____ / ____ / ________'}, ${sai||SL} deixa a condução da congregação, que passa a ${conduz}${adm?`, sob a supervisão do pastor administrador ${adm}`:''}. A entrega segue o Regulamento Interno, Art. 14, § 65, e tem como base o Protocolo de Entrega preenchido por quem entrega e conferido nesta reunião, que fica anexo a esta ata.`]);
  // situação entregue
  const sit=[],E=S.sec.e||{};
@@ -1344,7 +1346,7 @@ $('#bPdf').onclick=async()=>{msg('Gerando o PDF…');S.saude=scores().geral;let 
  const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),4000);msg('PDF pronto.');await autoEnvE('PDF pronto.')};
 
 /* ---------- aviso de versão nova da página ---------- */
-const APP_V='2026-12-28f';
+const APP_V='2026-12-28g';
 async function checkV(){try{const r=await fetch('versao.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_V&&!document.getElementById('novaV')){const b=document.createElement('div');b.id='novaV';b.className='robar';b.style.cursor='pointer';b.textContent='Há uma versão nova desta página. Toque aqui para atualizar (seus dados continuam guardados).';b.onclick=()=>{const u=new URL(location.href);u.searchParams.set('v',v);location.replace(u.toString())};document.body.prepend(b)}}catch(e){}}
 setTimeout(checkV,2000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkV()});
 (async()=>{
