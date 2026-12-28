@@ -123,3 +123,4 @@ Verde: 80% ou mais. Amarelo: 50% a 79%. Vermelho: menos de 50%.
 ## Próximo passo sugerido
 
 Integrar como módulo "Transferência" dentro da Secretaria INJ, usando a mesma API e o mesmo login dos secretários.
+- Pré-entrega por link (28/12/2026): "Mandar link para o pastor que sai preencher" (seção 1) gera `#entrega=` com o protocolo sem parte pastoral, sem Conferência e sem assinaturas, e um token (`preLink.tok`). O aparelho do pastor que sai abre em modo `inj-modo-pre` (só as seções 1 a 6 e 8, sem Base, sem as opções da autoridade) e grava num registro à parte, `pid:'pe'+pid`, `tipo:'preentrega'`, `ref`, `tok`. Os aparelhos com a chave juntam esse registro ao protocolo só se o token bater (seções id, sec, lid, imo, casa, docl, fin, inv, pend e nc, mantendo o que é da autoridade), sem tocar na parte pastoral, na conferência nem nas assinaturas. Se o protocolo ainda não existe na Base, o registro aparece na lista e "Abrir" o transforma no protocolo.

@@ -119,6 +119,8 @@ td input,td select{min-height:40px;padding:7px 9px}
    <div class="acts"><a class="btn prim admBtn" href="#" target="_blank" rel="noopener">Enviar ao pastor administrador</a></div>
    <p class="msg admMsg"></p>
   </div>
+  <div class="acts preOnlyCarlos"><button class="ghost" id="bPreLink">Mandar link para o pastor que sai preencher</button></div>
+  <p class="msg preOnlyCarlos" id="preMsg"></p>
  </div>
 </section>
 
@@ -260,9 +262,9 @@ td input,td select{min-height:40px;padding:7px 9px}
    <label>Data de emissão<input type="date" data-k="nc.tesData"></label>
    <label>Nada Consta da Associação Betel<select data-k="nc.betel"><option value=""></option><option value="sim">Emitido</option><option value="aut">Conferido pela autoridade da transferência</option><option value="sol">Solicitado</option><option value="nao">Não solicitado</option></select></label>
    <label>Data de emissão<input type="date" data-k="nc.betelData"></label>
-   <label>Quem conferiu (se foi a autoridade da transferência)<input data-k="nc.autNome" placeholder="Ex.: Carlos J. Hernández, Bispo Missionário"></label>
+   <label class="autOnly">Quem conferiu (se foi a autoridade da transferência)<input data-k="nc.autNome" placeholder="Ex.: Carlos J. Hernández, Bispo Missionário"></label>
   </div>
-  <p class="lead">Se a autoridade que faz a transferência já tem as informações da Tesouraria e da Betel, pode marcar “Conferido pela autoridade da transferência” sem esperar o documento do tesoureiro. Vale como Nada Consta na saúde e na ata.</p>
+  <p class="lead autOnly">Se a autoridade que faz a transferência já tem as informações da Tesouraria e da Betel, pode marcar “Conferido pela autoridade da transferência” sem esperar o documento do tesoureiro. Vale como Nada Consta na saúde e na ata.</p>
   <h3>Solicitar o Nada Consta</h3>
   <p class="lead">Toque no botão: o WhatsApp abre com o pedido pronto para o Ir. Edvaldo Vasconcellos (Tesoureiro Regional e da Associação Betel). É só enviar.</p>
   <div class="acts">
@@ -277,8 +279,8 @@ td input,td select{min-height:40px;padding:7px 9px}
    <label class="ck"><input type="checkbox" data-k="nc.orcamento">Orçamento anual</label>
    <label class="ck"><input type="checkbox" data-k="nc.escritura">Escritura ou documento do imóvel</label>
   </div>
-  <h3>Exceção</h3>
-  <div class="g">
+  <h3 class="autOnly">Exceção</h3>
+  <div class="g autOnly">
    <label class="ck"><input type="checkbox" data-k="nc.excecao">Exceção autorizada pelo Conselho Missionário</label>
    <label>Ata ou referência da autorização<input data-k="nc.excRef"></label>
   </div>
@@ -412,6 +414,7 @@ body.ro input:disabled,body.ro select:disabled,body.ro textarea:disabled{opacity
 .sig .warn{font-size:13px;color:var(--bad);font-weight:600}
 .sig .sb{display:flex;gap:8px;flex-wrap:wrap}
 .sig .ed{display:grid;gap:6px}.sig .ed input{font-size:15px}
+body.prelink .views,body.prelink #curE,body.prelink .preOnlyCarlos,body.prelink .autOnly,body.prelink #steps [data-go="6"],body.prelink #steps [data-go="8"],body.prelink #steps [data-go="9"],body.prelink [data-siglink]{display:none!important}
 body.signlink .views,body.obralink #vForm,body.obralink #vBase,body.obralink #abNac,body.obralink #abCode,body.obralink #abNew,body.obralink #abLink,body.obralink [data-siglink],body.obralink [data-sigoff],body.obralink [data-sigadd]{display:none!important}
 .sigx{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.sigx .off{font-size:14px;color:var(--mute)}
 #sigDlg{width:min(96vw,760px);max-width:none;border:0;border-radius:16px;padding:16px;background:var(--card);color:var(--ink)}
@@ -690,7 +693,10 @@ function renderRes(R,T){
 
 /* ---------- navigation ---------- */
 let cur=0;
-function go(i){cur=Math.max(0,Math.min(STEPS.length-1,i));$$('.sec').forEach(s=>s.classList.toggle('on',s.id===STEPS[cur][0]));$$('#steps button').forEach((b,j)=>b.setAttribute('aria-current',j===cur));$('#prev').style.visibility=cur?'visible':'hidden';$('#next').style.visibility=cur<STEPS.length-1?'visible':'hidden';refresh();$('#steps button[aria-current=true]').scrollIntoView({block:'nearest',inline:'center'});window.scrollTo({top:0})}
+const PRE_H=['s-pas','s-conf','s-res'];let PRE=false;
+function preOk(j){return j>=0&&j<STEPS.length&&!PRE_H.includes(STEPS[j][0])}
+function go(i){if(PRE){const d=i>=cur?1:-1;let j=Math.max(0,Math.min(STEPS.length-1,i));while(j>=0&&j<STEPS.length&&!preOk(j))j+=d;if(!preOk(j))j=cur;if(!preOk(j))j=0;i=j}
+ cur=Math.max(0,Math.min(STEPS.length-1,i));$$('.sec').forEach(s=>s.classList.toggle('on',s.id===STEPS[cur][0]));$$('#steps button').forEach((b,j)=>b.setAttribute('aria-current',j===cur));$('#prev').style.visibility=cur?'visible':'hidden';$('#next').style.visibility=(PRE?STEPS.some((x,j)=>j>cur&&preOk(j)):cur<STEPS.length-1)?'visible':'hidden';refresh();$('#steps button[aria-current=true]').scrollIntoView({block:'nearest',inline:'center'});window.scrollTo({top:0})}
 $('#steps').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(+b.dataset.go)});
 $('#prev').onclick=()=>go(cur-1);$('#next').onclick=()=>go(cur+1);
 const TITLES={form:'Protocolo de Entrega da Congregação',ab:'Abertura de Nova Obra',base:'Base da Secretaria'};
@@ -748,7 +754,7 @@ const etapaTxt={rascunho:'Rascunho',pre:'Pré-entrega',conf:'Conferido',abertura
 function renderBase(){
  if(!db)return;
  if(GAS_URL&&!chave){$('#baseRows').innerHTML='';$('#baseBars').innerHTML='';$('#baseInfo').textContent='Digite a chave da Secretaria para ver os protocolos enviados pelos pastores.';return}
- const docs=baseDocs.filter(d=>d.tipo!=='assinatura').sort((a,b)=>(b.salvo||'').localeCompare(a.salvo||''));
+ const docs=baseDocs.filter(d=>d.tipo!=='assinatura'&&!(d.tipo==='preentrega'&&baseDocs.some(x=>x.pid===d.ref))).sort((a,b)=>(b.salvo||'').localeCompare(a.salvo||''));
  $('#baseInfo').textContent=docs.length?`${docs.length} protocolo(s) na base. Toque em “Abrir” para ver ou conferir.`:'Nenhum protocolo salvo ainda.';
  if(!API_URL&&!GAS_URL)$('#baseInfo').textContent+=' Atenção: por enquanto a base fica guardada só neste aparelho, até o servidor ficar pronto.';
  $('#baseBars').innerHTML=docs.filter(d=>d.tipo!=='abertura').slice(0,18).map(d=>{const g=d.saude;return`<div class="bar"><span>${esc(d.id?.cong||'Sem nome')}</span><div class="tr"><div class="fl" style="width:${g??0}%;background:${col(g)}"></div></div><span class="v">${g==null?'—':g+'%'}</span></div>`}).join('');
@@ -756,18 +762,18 @@ function renderBase(){
 let openWarn='';
 $('#baseRows').addEventListener('click',async e=>{
  const a=e.target.closest('[data-ata]');if(a){const d=baseDocs.find(x=>x.pid===a.dataset.ata);if(d)await ataBase(d,a);return}
- const b=e.target.closest('[data-open]');if(!b)return;const d=baseDocs.find(x=>x.pid===b.dataset.open);if(!d)return;
+ const b=e.target.closest('[data-open]');if(!b)return;let d=baseDocs.find(x=>x.pid===b.dataset.open);if(!d)return;if(d.tipo==='preentrega')d=fromPre(d);
  const ab=d.tipo==='abertura',cur=ab?A:S,nm=ab?(A.obra||'').trim():(S.id.cong||'').trim();
  if(nm&&cur.pid!==d.pid&&naoEnv(cur)&&openWarn!==d.pid){openWarn=d.pid;$('#baseInfo').textContent=`Atenção: ${ab?'a abertura':'o protocolo'} de ${nm} que está aberto neste aparelho tem dados que ainda não foram enviados à Secretaria. Toque em “Abrir” de novo para substituir mesmo assim, ou volte e toque em “Enviar à Secretaria” antes.`;return}
  openWarn='';if(ab){loadA(d);view('ab');return}load(d);view(false);go(STEPS.length-1)});
-async function ataBase(d,btn){if(swapping)return;const t=btn.textContent;btn.disabled=true;btn.textContent='Gerando…';swapping=true;
+async function ataBase(d,btn){if(swapping)return;if(d.tipo==='preentrega')d=fromPre(d);const t=btn.textContent;btn.disabled=true;btn.textContent='Gerando…';swapping=true;
  const clean=x=>(x||'').trim().replace(/[^\p{L}\p{N} _-]/gu,'');
  try{if(d.tipo==='abertura'){const keep=A;A=JSON.parse(JSON.stringify(d));if(!A.sig)A.sig={};mergeLinkSigs(A);const base='Ata de Abertura - '+clean(A.obra);let blob;try{blob=await ataPdfFrom(makeAtaAb,base)}finally{A=keep}dl(blob,base+'.pdf')}
-  else{const keep=S;S=JSON.parse(JSON.stringify(d));if(!S.sec)S=Object.assign(blank(),S);if(!S.sig)S.sig={};mergeLinkSigs(S);let blob;try{blob=await makePdf()}finally{S=keep}dl(blob,'Ata de Entrega - '+clean(d.id?.cong||'congregacao')+'.pdf')}
+  else{const keep=S;S=JSON.parse(JSON.stringify(d));if(!S.sec)S=Object.assign(blank(),S);if(!S.sig)S.sig={};mergeLinkSigs(S);mergePre(S);let blob;try{blob=await makePdf()}finally{S=keep}dl(blob,'Ata de Entrega - '+clean(d.id?.cong||'congregacao')+'.pdf')}
   $('#baseInfo').textContent=`Ata de ${d.tipo==='abertura'?(d.obra||d.id?.cong||''):(d.id?.cong||'')} baixada, com os dados enviados em ${d.salvo?fdt(d.salvo):'—'}.`}
  catch(err){$('#baseInfo').textContent='Não foi possível gerar a ata agora. Verifique a internet e tente de novo.'}
  finally{swapping=false;btn.disabled=false;btn.textContent=t}}
-function load(d){confE='';S=JSON.parse(JSON.stringify(d));if(mergeLinkSigs(S))S.alt=new Date().toISOString();if(S.salvo&&!S.enviado)S.enviado=S.salvo;if(!S.sec)S=blank();fixIds(S);persist();renderTables();refresh()}
+function load(d){confE='';S=JSON.parse(JSON.stringify(d));if(mergeLinkSigs(S))S.alt=new Date().toISOString();if(mergePre(S))S.alt=new Date().toISOString();if(S.salvo&&!S.enviado)S.enviado=S.salvo;if(!S.sec)S=blank();fixIds(S);persist();renderTables();refresh()}
 $('#bSave').onclick=async()=>{
  if(!db){msg('A base não está disponível aqui. Use “Copiar código de envio” e mande ao Secretário Regional.');return}
  if(!S.id.cong){msg('Preencha o nome da congregação antes de salvar.');go(0);return}
@@ -788,13 +794,14 @@ const canSync=()=>!RO&&!swapping&&!!db&&!!(GAS_URL||API_URL);
 function schedE(){clearTimeout(autoE);if(canSync()&&!confE&&(S.id.cong||'').trim()&&naoEnv(S))autoE=setTimeout(syncE,12000)}
 function schedA(){clearTimeout(autoA);if(canSync()&&!confAb&&(A.obra||'').trim()&&naoEnv(A))autoA=setTimeout(syncA,12000)}
 async function syncE(){if(syncingE||!canSync()||confE||!(S.id.cong||'').trim()||!naoEnv(S))return;syncingE=true;const st=new Date().toISOString(),pid=S.pid;
- try{S.etapa=(S.cf.data||S.cf.decisao)?'conf':'pre';S.salvo=st;S.saude=scores().geral;await db.doc('protocolos/'+pid).set(JSON.parse(JSON.stringify(S)));if(S.pid===pid){S.enviado=st;try{localStorage.setItem('inj-protocolo',JSON.stringify(S))}catch(e){}envSt()}}
+ try{S.etapa=PRE?'pre':(S.cf.data||S.cf.decisao)?'conf':'pre';S.salvo=st;S.saude=scores().geral;const out=PRE?preDoc():JSON.parse(JSON.stringify(S));await db.doc('protocolos/'+out.pid).set(out);if(S.pid===pid){S.enviado=st;try{localStorage.setItem('inj-protocolo',JSON.stringify(S))}catch(e){}envSt()}}
  catch(e){}finally{syncingE=false;schedE()}}
 async function syncA(){if(syncingA||!canSync()||confAb||!(A.obra||'').trim()||!naoEnv(A))return;syncingA=true;const pid=A.pid;
  try{const d=docA();await db.doc('protocolos/'+pid).set(d);if(A.pid===pid){A.enviado=d.salvo;try{localStorage.setItem(AKEY,JSON.stringify(A))}catch(e){}envStA()}}
  catch(e){}finally{syncingA=false;schedA()}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){clearTimeout(autoE);clearTimeout(autoA);syncE();syncA()}});
-function checkNewer(){if(RO||swapping)return;
+function checkNewer(){if(RO||swapping||PRE)return;
+ if(mergePre(S)){S.alt=new Date().toISOString();persist();renderTables();refresh();msg('Chegou o que o pastor que sai preencheu pelo link.')}
  if(mergeLinkSigs(S)){S.alt=new Date().toISOString();persist();renderSigsE();renderCurE();msg('Chegou assinatura enviada por link.')}
  if(mergeLinkSigs(A)){A.alt=new Date().toISOString();persistA();renderSigsA();amsg('Chegou assinatura enviada por link.')}
  const b=baseDocs.find(x=>x.pid===S.pid&&x.tipo!=='abertura');
@@ -1355,7 +1362,7 @@ async function unpackL(c){const u8=ub64(c.slice(1));return JSON.parse(new TextDe
 function rtok(){const a=new Uint8Array(12);crypto.getRandomValues(a);return Array.from(a,b=>b.toString(16).padStart(2,'0')).join('')}
 function mergeLinkSigs(doc){if(!doc||!doc.pid||!doc.sigPed)return false;let ch=false;
  baseDocs.filter(x=>x.tipo==='assinatura'&&x.ref===doc.pid).forEach(x=>{const p=doc.sigPed[x.k];if(p&&p.tok===x.tok&&x.sig&&x.sig.img){(doc.sig||(doc.sig={}))[x.k]=Object.assign({},x.sig,{via:'link'});Reflect.deleteProperty(doc.sigPed,x.k);ch=true}});return ch}
-function viewDoc(o){const d=JSON.parse(JSON.stringify(o));['pas','enviado','sig','sigPed','alt'].forEach(k=>Reflect.deleteProperty(d,k));return d}
+function viewDoc(o){const d=JSON.parse(JSON.stringify(o));['pas','enviado','sig','sigPed','alt','preLink','preSeen'].forEach(k=>Reflect.deleteProperty(d,k));return d}
 async function shareText(t){try{if(navigator.share){await navigator.share({text:t});return'shared'}}catch(e){if(e&&e.name==='AbortError')return'cancel'}
  try{await navigator.clipboard.writeText(t)}catch(e){}window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');return'wa'}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-siglink]');if(!b||RO)return;const w=b.dataset.sw,o=sgObj(w),L=w==='E'?sigListE():sigListA(),s=L.find(x=>x.k===b.dataset.siglink);if(!s)return;
@@ -1388,6 +1395,27 @@ async function startSignLink(c){let P;try{P=await unpackL(c)}catch(e){P=null}
   try{await db.doc('protocolos/x').set({tipo:'assinatura',pid:'sg'+uid(),ref:P.pid,k:P.k,tok:P.tok,etapa:'assinatura',salvo:now,sig:{img,nome:P.nome,em:now},id:{cong:ref,sai:'Assinatura por link',entra:P.nome}});
    m.textContent='Assinatura enviada. Obrigado! Já pode fechar esta página.';$('#lkSign').textContent='Assinado'}
   catch(err){m.textContent='Não foi possível enviar agora (sem internet?). Toque em Assinar de novo.';$('#lkSign').disabled=false}})}
+const PRE_KEYS=['id','sec','lid','imo','casa','docl','fin','inv','pend'];
+function preDoc(){const o=viewDoc(S);Reflect.deleteProperty(o,'cf');return Object.assign(o,{tipo:'preentrega',pid:'pe'+S.pid,ref:S.pid,tok:(S.preLink||{}).tok||'',etapa:'pre',salvo:S.salvo,saude:S.saude})}
+function mergePre(doc){if(!doc||!doc.pid||!doc.preLink)return false;
+ const x=baseDocs.filter(y=>y.tipo==='preentrega'&&y.ref===doc.pid&&y.tok&&y.tok===doc.preLink.tok&&y.salvo>(doc.preSeen||'')).sort((a,b)=>(b.salvo||'').localeCompare(a.salvo||''))[0];if(!x)return false;
+ PRE_KEYS.forEach(k=>{if(x[k]!==undefined)doc[k]=JSON.parse(JSON.stringify(x[k]))});
+ const nc0=doc.nc||{},nc=JSON.parse(JSON.stringify(x.nc||{}));['autNome','excecao','excRef'].forEach(k=>{if(nc0[k]!==undefined)nc[k]=nc0[k];else Reflect.deleteProperty(nc,k)});['tes','betel'].forEach(k=>{if(nc0[k]==='aut'){nc[k]='aut';if(nc0[k+'Data']!==undefined)nc[k+'Data']=nc0[k+'Data']}});doc.nc=nc;
+ doc.preSeen=x.salvo;return true}
+function fromPre(d){const o=Object.assign(blank(),JSON.parse(JSON.stringify(d)));o.pid=d.ref;o.preLink={tok:d.tok};o.preSeen=d.salvo;['tipo','ref','tok','salvo','enviado'].forEach(k=>Reflect.deleteProperty(o,k));o.etapa='pre';o.alt=new Date().toISOString();return o}
+$('#bPreLink').onclick=async()=>{if(RO||PRE)return;const nm=(S.id.cong||'').trim(),sai=(S.id.sai||'').trim(),now=new Date().toISOString();
+ S.preLink={tok:rtok(),em:now};S.alt=now;persist();if(nm)await syncE();
+ const d=viewDoc(S);Reflect.deleteProperty(d,'cf');const code=await packL({pid:S.pid,tok:S.preLink.tok,doc:d}),link=PROT_URL+'#entrega='+code;
+ const t=`Paz do Senhor${sai?', '+sai:''}. Segue o formulário da pré-entrega${nm?' da congregação '+nm:' da congregação'}. Por favor, preencha com calma tudo o que você sabe, começando pela identificação: secretaria, liderança, imóvel, finanças, inventário, Nada Consta e pendências. Tudo grava sozinho na Secretaria da Região. A conferência fica para o dia da entrega, com a diretoria.\n\n${link}`;
+ const r=await shareText(t);$('#preMsg').textContent=r==='cancel'?'Envio do link cancelado.':`Link mandado${r==='wa'?' (o WhatsApp abriu; a mensagem também foi copiada)':''}. O que o pastor que sai preencher entra sozinho neste protocolo quando a Base for lida com a chave. Mandar de novo cria outro link, e o anterior deixa de valer.`};
+async function startPreLink(c){let P;try{P=await unpackL(c)}catch(e){P=null}
+ if(!P||!P.doc||!P.pid||!P.tok){const b=document.createElement('div');b.className='robar';b.textContent='Este link de pré-entrega está incompleto. Peça que mandem de novo.';$('#form').prepend(b);RO=true;document.body.classList.add('ro');return}
+ const same=S&&S.pid===P.pid&&S.preLink&&S.preLink.tok===P.tok;
+ if(!same){S=Object.assign(blank(),P.doc,{pid:P.pid,preLink:{tok:P.tok},sig:{}});S.cf=blank().cf;fixIds(S);try{localStorage.setItem('inj-protocolo',JSON.stringify(S))}catch(e){}}
+ try{localStorage.setItem('inj-modo-pre','1')}catch(e){}
+ history.replaceState(null,'',location.pathname+location.search+'#pre-entrega');preMode()}
+function preMode(){PRE=true;document.body.classList.add('prelink');$$('select[data-k="nc.tes"] option[value=aut],select[data-k="nc.betel"] option[value=aut]').forEach(o=>o.remove());view('form');
+ const nm=(S.id.cong||'').trim(),b=document.createElement('div');b.className='robar';b.innerHTML=`<b>Pré-entrega${nm?' da congregação '+esc(nm):''}.</b><br>${nm?'':'Comece pelo nome da congregação: é a partir dele que tudo começa a gravar. '}Preencha as seções com calma. Tudo grava sozinho na Secretaria da Região quando há internet; não precisa enviar nada. A situação pastoral e a conferência ficam com o Bispo Missionário e a diretoria.`;$('#form').prepend(b)}
 async function startObraLink(c){let P;try{P=await unpackL(c)}catch(e){P=null}
  if(!P||!P.doc||!P.pid){amsg('Este link está incompleto. Peça que mandem de novo.');view('ab');return}
  const same=A&&A.pid===P.pid&&(A.obra||'').trim();
@@ -1398,12 +1426,14 @@ function obraMode(){document.body.classList.add('obralink');fillA();view('ab');
  const b=document.createElement('div');b.className='robar';const nm=(A.obra||'').trim();b.innerHTML=`<b>Formulário da nova obra${nm?' '+esc(nm):''}.</b><br>${nm?'':'Comece pelo nome da obra: é a partir dele que tudo começa a gravar. '}Preencha os dados com calma. Tudo grava sozinho na Secretaria da Região quando há internet. Não precisa enviar nada.`;$('#abert').prepend(b)}
 
 /* ---------- aviso de versão nova da página ---------- */
-const APP_V='2026-12-28i';
+const APP_V='2026-12-28j';
 async function checkV(){try{const r=await fetch('versao.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_V&&!document.getElementById('novaV')){const b=document.createElement('div');b.id='novaV';b.className='robar';b.style.cursor='pointer';b.textContent='Há uma versão nova desta página. Toque aqui para atualizar (seus dados continuam guardados).';b.onclick=()=>{const u=new URL(location.href);u.searchParams.set('v',v);location.replace(u.toString())};document.body.prepend(b)}}catch(e){}}
 setTimeout(checkV,2000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkV()});
 (async()=>{
- const sg=location.hash.match(/^#assinar=([zj][A-Za-z0-9_-]+)/),ob=location.hash.match(/^#obra=([zj][A-Za-z0-9_-]+)/);
+ const sg=location.hash.match(/^#assinar=([zj][A-Za-z0-9_-]+)/),ob=location.hash.match(/^#obra=([zj][A-Za-z0-9_-]+)/),pe=location.hash.match(/^#entrega=([zj][A-Za-z0-9_-]+)/);
  if(sg){await startSignLink(sg[1]);renderTables();go(0);return}
+ if(pe){await startPreLink(pe[1]);renderTables();go(0);renderCurE();return}
+ try{if(localStorage.getItem('inj-modo-pre')==='1'){preMode();renderTables();go(0);return}}catch(e){}
  if(ob){await startObraLink(ob[1])}else{try{if(localStorage.getItem('inj-modo-obra')==='1')obraMode()}catch(e){}}
  const h=location.hash.match(/^#ver=([zj][A-Za-z0-9_-]+)/);
  if(h){try{startRO(await readView(h[1]))}catch(e){const b=document.createElement('div');b.className='robar';b.textContent='Este link de visualização está incompleto ou não abre neste navegador. Peça ao pastor que envie de novo pelo botão “Enviar ao pastor administrador”.';$('#form').prepend(b);S=blank();RO=true;document.body.classList.add('ro')}}
