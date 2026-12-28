@@ -1368,11 +1368,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-sigl
  const t=`Paz do Senhor, ${s.nome}. Falta a sua assinatura na ata de ${tipo} ${nome0}, como ${s.cargo}. Abra o link, confira a ata e assine com o dedo no quadro. A assinatura vai direto para a Secretaria.\n\n${link}`;
  const r=await shareText(t);say(r==='cancel'?'Envio do link cancelado.':`Link de assinatura para ${s.nome} pronto${r==='wa'?' (o WhatsApp abriu; a mensagem também foi copiada)':''}. Quando assinar, a assinatura aparece aqui sozinha.`);
  if(w==='E')syncE();else syncA()});
-$('#abLink').onclick=async()=>{if(!(A.obra||'').trim()){amsg('Preencha antes o nome da obra.');$('[data-a=obra]').focus();return}
- A.alt=new Date().toISOString();persistA();await syncA();
+$('#abLink').onclick=async()=>{const nm=(A.obra||'').trim(),rp=(A.resp||'').trim();
+ if(nm){A.alt=new Date().toISOString();persistA();await syncA()}
  const code=await packL({pid:A.pid,doc:viewDoc(A)}),link=PROT_URL+'#obra='+code;
- const t=`Paz do Senhor${(A.resp||'').trim()?', '+A.resp.trim():''}. Segue o formulário da abertura da nova obra ${A.obra.trim()}. Preencha os dados com calma: tudo grava sozinho na Secretaria da Região. Depois o Bispo Missionário confere e assina.\n\n${link}`;
- const r=await shareText(t);amsg(r==='cancel'?'Envio do link cancelado.':'Link mandado. O que o responsável preencher aparece na Base da Secretaria; abra por lá para conferir e assinar.')};
+ const t=`Paz do Senhor${rp?', '+rp:''}. Segue o formulário da abertura da nova obra${nm?' '+nm:''}. Por favor, preencha todos os dados que você conhece, começando pelo nome da obra e pelo seu nome como responsável. Tudo grava sozinho na Secretaria da Região. Depois o Bispo Missionário confere e assina.\n\n${link}`;
+ const r=await shareText(t);if(r==='cancel'){amsg('Envio do link cancelado.');return}
+ if(!nm){A=blankA();persistA();fillA();refreshA();amsg('Link mandado. Este formulário voltou em branco aqui para não misturar com o do responsável. A obra aparece na Base da Secretaria quando ele começar a preencher; abra por lá para conferir e assinar.');return}
+ amsg('Link mandado. O que o responsável preencher aparece na Base da Secretaria; abra por lá para conferir e assinar.')};
 async function startSignLink(c){let P;try{P=await unpackL(c)}catch(e){P=null}
  if(!P||!P.doc||!P.pid||!P.k||!P.tok){const b=document.createElement('div');b.className='robar';b.textContent='Este link de assinatura está incompleto. Peça que mandem de novo.';$('#form').prepend(b);RO=true;document.body.classList.add('ro');return}
  RO=true;document.body.classList.add('ro','signlink');
@@ -1393,10 +1395,10 @@ async function startObraLink(c){let P;try{P=await unpackL(c)}catch(e){P=null}
  try{localStorage.setItem('inj-modo-obra','1')}catch(e){}
  history.replaceState(null,'',location.pathname+location.search+'#nova-obra');obraMode()}
 function obraMode(){document.body.classList.add('obralink');fillA();view('ab');
- const b=document.createElement('div');b.className='robar';b.innerHTML=`<b>Formulário da nova obra ${esc((A.obra||'').trim())}.</b><br>Preencha os dados com calma. Tudo grava sozinho na Secretaria da Região quando há internet. Não precisa enviar nada.`;$('#abert').prepend(b)}
+ const b=document.createElement('div');b.className='robar';const nm=(A.obra||'').trim();b.innerHTML=`<b>Formulário da nova obra${nm?' '+esc(nm):''}.</b><br>${nm?'':'Comece pelo nome da obra: é a partir dele que tudo começa a gravar. '}Preencha os dados com calma. Tudo grava sozinho na Secretaria da Região quando há internet. Não precisa enviar nada.`;$('#abert').prepend(b)}
 
 /* ---------- aviso de versão nova da página ---------- */
-const APP_V='2026-12-28h';
+const APP_V='2026-12-28i';
 async function checkV(){try{const r=await fetch('versao.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_V&&!document.getElementById('novaV')){const b=document.createElement('div');b.id='novaV';b.className='robar';b.style.cursor='pointer';b.textContent='Há uma versão nova desta página. Toque aqui para atualizar (seus dados continuam guardados).';b.onclick=()=>{const u=new URL(location.href);u.searchParams.set('v',v);location.replace(u.toString())};document.body.prepend(b)}}catch(e){}}
 setTimeout(checkV,2000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkV()});
 (async()=>{
