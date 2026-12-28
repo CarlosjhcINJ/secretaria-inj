@@ -22,6 +22,7 @@ Base normativa: Regulamento Interno INJ, Art. 14, § 65 (entrega da igreja em di
 - Ligação: Google Apps Script "Base Protocolos de Entrega INJ" (código em `apps-script/Codigo.gs`), publicado como app da Web. O endereço está em `GAS_URL` no `index.html`.
 - Os pastores enviam sem chave. Listar e abrir exige a chave da Secretaria, que fica só no Apps Script (nunca no repositório).
 - Cada aparelho guarda só UM protocolo de entrega e UMA abertura (localStorage). A faixa no topo mostra qual está aberto e se tem mudanças não enviadas; "Começar protocolo novo" avisa antes de apagar dados não enviados.
+- Ao baixar a ata (PDF ou Word) de um protocolo com mudanças não enviadas, a página envia sozinha à Base.
 - Na Base, "Ata (PDF)" baixa a ata de qualquer protocolo com os dados da última vez que foi enviado, sem trocar o protocolo aberto no aparelho. "Abrir" avisa se o protocolo do aparelho tem mudanças não enviadas.
 - Se a equipe criar a API própria do servidor, preencha `API_URL` e deixe `GAS_URL` vazio.
 

@@ -1103,6 +1103,7 @@ const ataA=async mode=>{
  const r=mode==='send'?await shareFile(blob,name):(dl(blob,name),'down');if(r==='cancel'){amsg('Envio cancelado.');return}
  const L=sigListA(),ns=L.filter(x=>sigOk(A.sig,x)).length;
  if(mode==='send'){const pre=r==='shared'?`Ata em PDF enviada com ${ns} de ${L.length} assinaturas. `:'A ata em PDF foi baixada: anexe o arquivo no WhatsApp ou no e-mail do Secretário. ';await $('#abSave').onclick();amsg(pre+$('#abMsg').textContent);return}
+ setTimeout(async()=>{if(!(GAS_URL||API_URL)||!db||!(A.obra||'').trim()||!naoEnv(A))return;const pre=$('#abMsg').textContent;amsg(pre+' Esta abertura tinha dados que ainda não estavam na Base: enviando à Secretaria…');await $('#abSave').onclick();amsg(pre+' '+$('#abMsg').textContent)},0);
  amsg(`Ata de abertura ${pdf?'em PDF ':''}pronta, com ${ns} de ${L.length} assinaturas. ${pdf?'':'Abra no Word ou no Pages e confira. '}O que ficou em linha é para completar à mão.`)};
 $('#abAta').onclick=()=>ataA('word');$('#abPdf').onclick=()=>ataA('pdf');$('#abShare').onclick=()=>ataA('send');
 const docA=()=>{const o=JSON.parse(JSON.stringify(A));o.tipo='abertura';o.etapa='abertura';o.saude=null;o.salvo=new Date().toISOString();
@@ -1207,6 +1208,7 @@ const ataE=async mode=>{
  const r=mode==='send'?await shareFile(blob,name):(dl(blob,name),'down');if(r==='cancel'){msg('Envio cancelado.');return}
  const ns=sigListE().filter(x=>sigOk(S.sig,x)).length;
  if(mode==='send'){const pre=r==='shared'?`Ata em PDF enviada${ns?` com ${ns} assinatura(s)`:''}. `:'A ata em PDF foi baixada: anexe o arquivo no WhatsApp ou no e-mail do Secretário. ';await $('#bSave').onclick();msg(pre+$('#msg').textContent);return}
+ const _m=()=>$('#msg').textContent;setTimeout(()=>autoEnvE(_m()),0);
  msg((ns?`Ata gerada com ${ns} assinatura(s). `:'')+(S.cf.data||S.cf.decisao?`Ata pronta${pdf?' em PDF':''}, em forma de minuta e já preenchida com os dados do protocolo. ${pdf?'':'Abra no Word ou no Pages e confira. '}Quem não assinou assina à mão na cópia impressa.`:'Ata gerada com os dados da pré-entrega. A Conferência (seção 9) ainda não foi preenchida, por isso os valores contados, as chaves e a decisão ficaram em branco.'))};
 $('#bAta').onclick=()=>ataE('word');$('#bAtaSh').onclick=()=>ataE('send');
 
@@ -1264,9 +1266,10 @@ async function makePdf(){
   yy+=17+2});ymax=Math.max(ymax,yy)});y=ymax;
  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(9.5);doc.setTextColor(120);doc.text(`Ata e Protocolo de Entrega · ${I.cong||''} · gerado em ${new Date().toLocaleDateString('pt-BR')} · página ${i} de ${n}`,M,292)}
  return doc.output('blob')}
+async function autoEnvE(pre){if(!(GAS_URL||API_URL)||!db||!(S.id.cong||'').trim()||!naoEnv(S))return;msg(pre+' Este protocolo tinha dados que ainda não estavam na Base: enviando à Secretaria…');await $('#bSave').onclick();msg(pre+' '+$('#msg').textContent)}
 $('#bPdf').onclick=async()=>{msg('Gerando o PDF…');S.saude=scores().geral;let blob;try{blob=await makePdf()}catch(e){msg('Não foi possível gerar o PDF (verifique se a pasta vendor está junto do index.html). Tente de novo.');return}
  const name=`Ata e Protocolo de Entrega - ${(S.id.cong||'congregacao').replace(/[^\p{L}\p{N} _-]/gu,'')}.pdf`;
- const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),4000);msg('PDF pronto.')};
+ const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),4000);msg('PDF pronto.');await autoEnvE('PDF pronto.')};
 
 (async()=>{
  const h=location.hash.match(/^#ver=([zj][A-Za-z0-9_-]+)/);
