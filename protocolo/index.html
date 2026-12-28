@@ -1414,8 +1414,11 @@ async function startPreLink(c){let P;try{P=await unpackL(c)}catch(e){P=null}
  if(!same){S=Object.assign(blank(),P.doc,{pid:P.pid,preLink:{tok:P.tok},sig:{}});S.cf=blank().cf;fixIds(S);try{localStorage.setItem('inj-protocolo',JSON.stringify(S))}catch(e){}}
  try{localStorage.setItem('inj-modo-pre','1')}catch(e){}
  history.replaceState(null,'',location.pathname+location.search+'#pre-entrega');preMode()}
+function sairBtn(){if(!chave)return'';return`<div style="margin-top:10px"><button class="prim" data-sairmodo>Voltar ao painel</button> <span style="font-size:14px">Este aparelho tem a chave da Secretaria. O que está preenchido continua guardado.</span></div>`}
+function sairModo(){try{localStorage.setItem('inj-protocolo',JSON.stringify(S));localStorage.setItem(AKEY,JSON.stringify(A))}catch(e){}try{localStorage.removeItem('inj-modo-obra');localStorage.removeItem('inj-modo-pre')}catch(e){}location.replace(location.pathname)}
+document.addEventListener('click',e=>{if(e.target.closest('[data-sairmodo]')){e.preventDefault();clearTimeout(autoE);clearTimeout(autoA);sairModo()}});
 function preMode(){PRE=true;document.body.classList.add('prelink');$$('select[data-k="nc.tes"] option[value=aut],select[data-k="nc.betel"] option[value=aut]').forEach(o=>o.remove());view('form');
- const nm=(S.id.cong||'').trim(),b=document.createElement('div');b.className='robar';b.innerHTML=`<b>Pré-entrega${nm?' da congregação '+esc(nm):''}.</b><br>${nm?'':'Comece pelo nome da congregação: é a partir dele que tudo começa a gravar. '}Preencha as seções com calma. Tudo grava sozinho na Secretaria da Região quando há internet; não precisa enviar nada. A situação pastoral e a conferência ficam com o Bispo Missionário e a diretoria.`;$('#form').prepend(b)}
+ const nm=(S.id.cong||'').trim(),b=document.createElement('div');b.className='robar';b.innerHTML=`<b>Pré-entrega${nm?' da congregação '+esc(nm):''}.</b><br>${nm?'':'Comece pelo nome da congregação: é a partir dele que tudo começa a gravar. '}Preencha as seções com calma. Tudo grava sozinho na Secretaria da Região quando há internet; não precisa enviar nada. A situação pastoral e a conferência ficam com o Bispo Missionário e a diretoria.${sairBtn()}`;$('#form').prepend(b)}
 async function startObraLink(c){let P;try{P=await unpackL(c)}catch(e){P=null}
  if(!P||!P.doc||!P.pid){amsg('Este link está incompleto. Peça que mandem de novo.');view('ab');return}
  const same=A&&A.pid===P.pid&&(A.obra||'').trim();
@@ -1423,13 +1426,14 @@ async function startObraLink(c){let P;try{P=await unpackL(c)}catch(e){P=null}
  try{localStorage.setItem('inj-modo-obra','1')}catch(e){}
  history.replaceState(null,'',location.pathname+location.search+'#nova-obra');obraMode()}
 function obraMode(){document.body.classList.add('obralink');fillA();view('ab');
- const b=document.createElement('div');b.className='robar';const nm=(A.obra||'').trim();b.innerHTML=`<b>Formulário da nova obra${nm?' '+esc(nm):''}.</b><br>${nm?'':'Comece pelo nome da obra: é a partir dele que tudo começa a gravar. '}Preencha os dados com calma. Tudo grava sozinho na Secretaria da Região quando há internet. Não precisa enviar nada.`;$('#abert').prepend(b)}
+ const b=document.createElement('div');b.className='robar';const nm=(A.obra||'').trim();b.innerHTML=`<b>Formulário da nova obra${nm?' '+esc(nm):''}.</b><br>${nm?'':'Comece pelo nome da obra: é a partir dele que tudo começa a gravar. '}Preencha os dados com calma. Tudo grava sozinho na Secretaria da Região quando há internet. Não precisa enviar nada.${sairBtn()}`;$('#abert').prepend(b)}
 
 /* ---------- aviso de versão nova da página ---------- */
-const APP_V='2026-12-28j';
+const APP_V='2026-12-28k';
 async function checkV(){try{const r=await fetch('versao.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_V&&!document.getElementById('novaV')){const b=document.createElement('div');b.id='novaV';b.className='robar';b.style.cursor='pointer';b.textContent='Há uma versão nova desta página. Toque aqui para atualizar (seus dados continuam guardados).';b.onclick=()=>{const u=new URL(location.href);u.searchParams.set('v',v);location.replace(u.toString())};document.body.prepend(b)}}catch(e){}}
 setTimeout(checkV,2000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkV()});
 (async()=>{
+ if(/[?&]painel\b/.test(location.search)){try{localStorage.removeItem('inj-modo-obra');localStorage.removeItem('inj-modo-pre')}catch(e){}history.replaceState(null,'',location.pathname+location.hash)}
  const sg=location.hash.match(/^#assinar=([zj][A-Za-z0-9_-]+)/),ob=location.hash.match(/^#obra=([zj][A-Za-z0-9_-]+)/),pe=location.hash.match(/^#entrega=([zj][A-Za-z0-9_-]+)/);
  if(sg){await startSignLink(sg[1]);renderTables();go(0);return}
  if(pe){await startPreLink(pe[1]);renderTables();go(0);renderCurE();return}
