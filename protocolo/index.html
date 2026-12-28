@@ -85,7 +85,7 @@ td input,td select{min-height:40px;padding:7px 9px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-size:12px;color:var(--mute)}.stack td:empty{display:none}}
 </style>
 <main id="form">
-<div class="curbar" id="curE"></div>
+<div class="curbar" id="curE"><div class="ci"></div><button class="ghost" id="curNewE" hidden>Começar protocolo novo</button></div>
 
 <section class="sec on" id="s-ident">
  <div class="card">
@@ -412,7 +412,7 @@ body.ro input:disabled,body.ro select:disabled,body.ro textarea:disabled{opacity
 #sigCv{display:block;width:100%;height:min(52vh,280px);border-radius:10px;border:1px dashed #9aa7b8;touch-action:none;cursor:crosshair;background:linear-gradient(to top,transparent 26%,#c9d2de 26%,#c9d2de calc(26% + 2px),transparent calc(26% + 2px)),#fff}
 </style>
 <main id="abert">
- <div class="curbar" id="curA"></div>
+ <div class="curbar" id="curA"><div class="ci"></div><button class="ghost" id="curNewA" hidden>Começar abertura nova</button></div>
  <div class="card">
   <h2>Abertura de nova obra</h2>
   <p class="lead">Preencha os dados da nova filial. A ata de abertura sai pronta em Word e em PDF, com a logo da INJ, e cada um pode assinar aqui na tela. Tudo é salvo automaticamente neste aparelho.</p>
@@ -518,7 +518,7 @@ body.ro input:disabled,body.ro select:disabled,body.ro textarea:disabled{opacity
 #base.on{display:block}#form.off{display:none}
 .st{font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--soft)}
 .curbar{max-width:1180px;margin:14px auto 0;padding:12px 16px;border-radius:12px;background:var(--card);border:2px solid var(--blue2);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
-.curbar:empty{display:none}.curbar .ci{flex:1 1 320px;font-size:15px;line-height:1.45}.curbar .ci b{color:var(--blue2)}
+.curbar [hidden]{display:none}.curbar .ci{flex:1 1 320px;font-size:15px;line-height:1.45}.curbar .ci b{color:var(--blue2)}
 .curbar .cs{display:block;font-size:14px;font-weight:700;margin-top:2px}.curbar .cs.ok{color:var(--ok)}.curbar .cs.no{color:var(--bad)}
 #abert .curbar{margin:0 0 14px}body.ro .curbar{display:none!important}
 </style>
@@ -767,7 +767,7 @@ const enc=o=>'INJPROT1:'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 const dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.trim().replace(/^INJPROT1:/,'')))));
 $('#bCode').onclick=async()=>{S.saude=scores().geral;const c=enc(S);try{await navigator.clipboard.writeText(c);msg('Código copiado. Cole no WhatsApp ou e-mail do Secretário Regional.')}catch(e){$('#imp').value=c;msg('Não deu para copiar automaticamente. Abra “Base da Secretaria”: o código está na caixa de importação para copiar à mão.')}};
 $('#bImp').onclick=()=>{try{const d=dec($('#imp').value);if(d.tipo==='abertura'){loadA(d);$('#impMsg').textContent='';view('ab');return}if(!d.sec)throw 0;load(d);$('#impMsg').textContent='';view(false);go(STEPS.length-1)}catch(e){$('#impMsg').textContent='Código inválido ou incompleto. Peça ao pastor para copiar de novo.'}};
-$('#bNew').onclick=newE;
+$('#bNew').onclick=newE;$('#curNewE').onclick=newE;$('#curNewA').onclick=newA;
 
 
 /* ---------- qual protocolo está aberto neste aparelho ---------- */
@@ -777,14 +777,16 @@ function naoEnv(o){return o.enviado?ultMud(o)>o.enviado:true}
 function stTxt(o,f){if(!o.enviado)return`<span class="cs no">Ainda NÃO foi ${f?'enviada':'enviado'} à Secretaria.</span>`;
  if(naoEnv(o))return`<span class="cs no">${f?'Enviada':'Enviado'} em ${fdt(o.enviado)}, mas há mudanças depois disso que ainda NÃO foram enviadas.</span>`;
  return`<span class="cs ok">✓ ${f?'Enviada':'Enviado'} à Secretaria em ${fdt(o.enviado)}.</span>`}
-function renderCurE(){const b=$('#curE');if(!b)return;if(RO){b.innerHTML='';return}const I=S.id||{};
- if(!(I.cong||'').trim()){b.innerHTML='<div class="ci"><b>Protocolo novo, em branco.</b> Preencha os dados abaixo.</div>';return}
- b.innerHTML=`<div class="ci"><b>Aberto neste aparelho:</b> ${esc(I.cong)}${I.sai||I.entra?` · ${esc(I.sai||'?')} → ${esc(I.entra||'?')}`:''}${I.posse?' · posse '+esc(fd(I.posse)):''}${stTxt(S)}</div><button class="ghost" id="curNewE">Começar protocolo novo</button>`;
- $('#curNewE').onclick=newE}
-function renderCurA(){const b=$('#curA');if(!b)return;if(RO){b.innerHTML='';return}
- if(!(A.obra||'').trim()){b.innerHTML='<div class="ci"><b>Abertura nova, em branco.</b> Preencha os dados abaixo.</div>';return}
- b.innerHTML=`<div class="ci"><b>Aberta neste aparelho:</b> ${esc(A.obra)}${A.resp?' · '+esc(A.resp):''}${A.data?' · '+esc(fd(A.data)):''}${stTxt(A,1)}</div><button class="ghost" id="curNewA">Começar abertura nova</button>`;
- $('#curNewA').onclick=newA}
+function renderCurE(){const b=$('#curE');if(!b)return;if(RO)return;const I=S.id||{};
+ const ci=b.querySelector('.ci'),bt=$('#curNewE');
+ if(!cNE)bt.textContent='Começar protocolo novo';
+ if(!(I.cong||'').trim()){ci.innerHTML='<b>Protocolo novo, em branco.</b> Preencha os dados abaixo.';bt.hidden=true;return}
+ ci.innerHTML=`<b>Aberto neste aparelho:</b> ${esc(I.cong)}${I.sai||I.entra?` · ${esc(I.sai||'?')} → ${esc(I.entra||'?')}`:''}${I.posse?' · posse '+esc(fd(I.posse)):''}${stTxt(S)}`;bt.hidden=false;if(!cNE)bt.textContent='Começar protocolo novo'}
+function renderCurA(){const b=$('#curA');if(!b)return;if(RO)return;
+ const ci=b.querySelector('.ci'),bt=$('#curNewA');
+ if(!cNA)bt.textContent='Começar abertura nova';
+ if(!(A.obra||'').trim()){ci.innerHTML='<b>Abertura nova, em branco.</b> Preencha os dados abaixo.';bt.hidden=true;return}
+ ci.innerHTML=`<b>Aberta neste aparelho:</b> ${esc(A.obra)}${A.resp?' · '+esc(A.resp):''}${A.data?' · '+esc(fd(A.data)):''}${stTxt(A,1)}`;bt.hidden=false;if(!cNA)bt.textContent='Começar abertura nova'}
 let cNE=0;function newE(){const bs=[$('#bNew'),$('#curNewE')].filter(Boolean);
  if(!cNE){cNE=1;const w=(S.id.cong||'').trim()&&naoEnv(S);bs.forEach(b=>b.textContent='Toque de novo para confirmar');
   msg(w?`Atenção: o protocolo de ${S.id.cong} tem dados que ainda não foram enviados à Secretaria e serão apagados deste aparelho. Se precisa deles, toque antes em “Enviar à Secretaria”.`:'Toque de novo para começar um protocolo em branco. O anterior continua na Base da Secretaria.');
