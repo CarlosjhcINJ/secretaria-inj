@@ -25,6 +25,7 @@ Base normativa: Regulamento Interno INJ, Art. 14, § 65 (entrega da igreja em di
 - Gravação automática (28/12/2026): com internet, o protocolo e a abertura vão sozinhos para a Base uns 12 s depois da última mudança, ao abrir a página (se havia algo não enviado) e ao sair da página. Para continuar em outro aparelho: Base da Secretaria → Abrir. Se a Base tem versão mais nova de outro aparelho e este não tem mudanças, a página carrega a da Base; se os dois mudaram, a faixa avisa e a gravação automática para até a pessoa escolher.
 - Nada Consta (28/12/2026): opção "Conferido pela autoridade da transferência" (valor `aut`, com `nc.autNome`), que vale como Nada Consta na saúde, no "apta" e na ata.
 - Supervisor (28/12/2026): `id.supPres` / `A.supPres` = 'nao' quando o supervisor não foi delegado; aí ele sai das assinaturas da ata (Word e PDF) e da tela.
+- Assinaturas (28/12/2026): em cada cartão dá para escrever o nome (grava no campo de origem, ex.: Bispo = cf.diretoria), "Não esteve: tirar da ata" (`sigOff`) e "+ Acrescentar quem assina" (`sigExtra`: nome e cargo). Vale na tela, na ata Word e no PDF, na entrega e na abertura.
 - Ao baixar a ata (PDF ou Word) de um protocolo com mudanças não enviadas, a página envia sozinha à Base.
 - Na Base, "Ata (PDF)" baixa a ata de qualquer protocolo com os dados da última vez que foi enviado, sem trocar o protocolo aberto no aparelho. "Abrir" avisa se o protocolo do aparelho tem mudanças não enviadas.
 - Se a equipe criar a API própria do servidor, preencha `API_URL` e deixe `GAS_URL` vazio.
