@@ -1331,6 +1331,10 @@ $('#bPdf').onclick=async()=>{msg('Gerando o PDF…');S.saude=scores().geral;let 
  const name=`Ata e Protocolo de Entrega - ${(S.id.cong||'congregacao').replace(/[^\p{L}\p{N} _-]/gu,'')}.pdf`;
  const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),4000);msg('PDF pronto.');await autoEnvE('PDF pronto.')};
 
+/* ---------- aviso de versão nova da página ---------- */
+const APP_V='2026-12-28d';
+async function checkV(){try{const r=await fetch('versao.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_V&&!document.getElementById('novaV')){const b=document.createElement('div');b.id='novaV';b.className='robar';b.style.cursor='pointer';b.textContent='Há uma versão nova desta página. Toque aqui para atualizar (seus dados continuam guardados).';b.onclick=()=>{const u=new URL(location.href);u.searchParams.set('v',v);location.replace(u.toString())};document.body.prepend(b)}}catch(e){}}
+setTimeout(checkV,2000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkV()});
 (async()=>{
  const h=location.hash.match(/^#ver=([zj][A-Za-z0-9_-]+)/);
  if(h){try{startRO(await readView(h[1]))}catch(e){const b=document.createElement('div');b.className='robar';b.textContent='Este link de visualização está incompleto ou não abre neste navegador. Peça ao pastor que envie de novo pelo botão “Enviar ao pastor administrador”.';$('#form').prepend(b);S=blank();RO=true;document.body.classList.add('ro')}}
