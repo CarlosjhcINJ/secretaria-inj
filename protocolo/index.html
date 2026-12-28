@@ -351,7 +351,7 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;b
 .envst.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
 .keyrow{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:6px 0 14px}.keyrow label{flex:1 1 220px}
 .robar{background:var(--gold);color:#122033;border-radius:12px;padding:14px 16px;margin-bottom:16px;font-size:16px}
-body.ro .views,body.ro .add,body.ro .del,body.ro #invQuick,body.ro #bSave,body.ro #bCode,body.ro #bNew,body.ro #bAta,body.ro #bAtaSh,body.ro #bAtaPdf,body.ro #sigCardE,body.ro .admBtn,body.ro .admMsg,body.ro #envSt,body.ro #s-pen .acts,body.ro #ncMsg,body.ro .ckConf{display:none!important}
+body.ro .views,body.ro .add,body.ro .del,body.ro #invQuick,body.ro #bSave,body.ro #bCode,body.ro #bNew,body.ro #bAta,body.ro #bAtaSh,body.ro #bAtaNac,body.ro #abNac,body.ro #bAtaPdf,body.ro #sigCardE,body.ro .admBtn,body.ro .admMsg,body.ro #envSt,body.ro #s-pen .acts,body.ro #ncMsg,body.ro .ckConf{display:none!important}
 body.ro input:disabled,body.ro select:disabled,body.ro textarea:disabled{opacity:1;color:var(--ink);-webkit-text-fill-color:var(--ink)}
 </style>
 <section class="sec" id="s-res">
@@ -388,6 +388,7 @@ body.ro input:disabled,body.ro select:disabled,body.ro textarea:disabled{opacity
    <button class="gold" id="bPdf">Baixar ata e protocolo (PDF)</button>
    <button class="ghost" id="bAta">Minuta em Word (para editar)</button>
    <button class="prim" id="bAtaSh">Enviar ata assinada ao Secretário</button>
+   <button class="prim" id="bAtaNac">Enviar à Secretaria Nacional (PDF protegido)</button>
    <a class="btn prim admBtn admRes" href="#" target="_blank" rel="noopener" hidden>Enviar ao pastor administrador</a>
    <button class="ghost" id="bCode">Copiar código de envio</button>
    <button class="ghost" id="bNew">Novo protocolo</button>
@@ -501,6 +502,7 @@ body.ro input:disabled,body.ro select:disabled,body.ro textarea:disabled{opacity
    <button class="gold" id="abAta">Gerar ata de abertura (Word)</button>
    <button class="gold" id="abPdf">Gerar ata em PDF</button>
    <button class="prim" id="abShare">Enviar ata assinada ao Secretário</button>
+   <button class="prim" id="abNac">Enviar à Secretaria Nacional (PDF protegido)</button>
    <button class="ghost" id="abCode">Copiar código de envio</button>
    <button class="ghost" id="abNew">Nova abertura</button>
   </div>
@@ -906,10 +908,16 @@ function wp(segs,o={}){if(REC)REC.push({segs:Array.isArray(segs)?segs:[segs],o})
  return`<w:p><w:pPr>${o.keep?'<w:keepNext/>':''}${o.kl?'<w:keepLines/>':''}<w:spacing w:before="${(o.bf??0)*20}" w:after="${(o.af??12)*20}" w:line="${o.ln||276}" w:lineRule="auto"/><w:jc w:val="${o.jc||'both'}"/></w:pPr>${runs}</w:p>`}
 /* ---------- arquivos: baixar ou compartilhar ---------- */
 function dl(blob,name){const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),4000)}
-async function shareFile(blob,name){
+async function shareFile(blob,name,text){
  try{const f=new File([blob],name,{type:blob.type});
-  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return'shared'}}catch(e){if(e&&e.name==='AbortError')return'cancel'}
- dl(blob,name);return'down'}
+  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share(text?{files:[f],title:name,text}:{files:[f],title:name});return'shared'}}catch(e){if(e&&e.name==='AbortError')return'cancel'}
+ dl(blob,name);if(text){try{await navigator.clipboard.writeText(text)}catch(e){}}return'down'}
+/* PDF protegido: só leitura e impressão, sem alterar nem copiar o texto (senha do dono aleatória) */
+let PDFLOCK=false;
+function pdfOpts(){const o={unit:'mm',format:'a4'};if(PDFLOCK){const a=new Uint8Array(18);crypto.getRandomValues(a);o.encryption={userPassword:'',ownerPassword:Array.from(a,b=>b.toString(16).padStart(2,'0')).join(''),userPermissions:['print']}}return o}
+const PROT_URL='https://carlosjhcinj.github.io/secretaria-inj/protocolo/';
+function txtSec(tipo,nome,num,extra){return`Paz do Senhor, irmão secretário. Segue a ata de ${tipo} ${nome}${num?` (Ata nº ${num})`:''}${extra||''}.\n\nPor favor:\n1. Confira a ata.\n2. Assine pelo sistema: Base da Secretaria, Abrir, e no fim da página, Assinaturas.\n3. Depois toque em “Enviar à Secretaria Nacional (PDF protegido)”.\n\n${PROT_URL}`}
+function txtNac(tipo,nome,num){return`Paz do Senhor. Segue a ata de ${tipo} ${nome}${num?` (Ata nº ${num})`:''}, assinada, para o arquivo da Secretaria Nacional. O PDF vai protegido contra alteração e cópia do texto.`}
 
 /* ---------- Word: pacote, imagens e assinaturas ---------- */
 const dataU8=s=>ub64(s.split(',')[1].replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''));
@@ -977,7 +985,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-sigoff],[d
 /* ---------- ata em PDF (mesmo texto da ata em Word) ---------- */
 let REC=null;
 function ataPdf(rec,title){
- const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'});doc.setProperties({title,creator:'Secretaria Regional INJ Centro-Sul'});
+ const {jsPDF}=window.jspdf,doc=new jsPDF(pdfOpts());doc.setProperties({title,author:'Secretaria Regional INJ Centro-Sul',creator:'Secretaria Regional INJ Centro-Sul'});
  const mw=t=>doc.getStringUnitWidth(t,{doKerning:false})*doc.internal.getFontSize()/doc.internal.scaleFactor;
  const PW=210,ML=20,W=170,TOP=38,BOT=279,PT=0.3528;
  const lg=$('#logo'),logo=/^data:image\/png/.test(lg.src)?lg.src:null,lw=32,lh=lw*((lg.naturalHeight||209)/(lg.naturalWidth||300));
@@ -1156,15 +1164,17 @@ async function makeAtaAb(){
  return docxBlob(B,'Ata de Abertura – '+obra,st.imgs)}
 const ataA=async mode=>{
  if(!(A.obra||'').trim()){amsg('Preencha o nome da obra antes de gerar a ata.');$('[data-a=obra]').focus();return}
- const pdf=mode!=='word',base=`Ata de Abertura - ${A.obra.trim().replace(/[^\p{L}\p{N} _-]/gu,'')}`,name=base+(pdf?'.pdf':'.docx');
+ const pdf=mode!=='word',base=`Ata de Abertura - ${A.obra.trim().replace(/[^\p{L}\p{N} _-]/gu,'')}`+(mode==='nac'?' (final)':''),name=base+(pdf?'.pdf':'.docx');
+ const numA=(A.num||'').trim(),txA=mode==='send'?txtSec('abertura da obra',A.obra.trim(),numA,''):mode==='nac'?txtNac('abertura da obra',A.obra.trim(),numA):'';
  if(pdf)amsg('Preparando o PDF…');
- let blob;try{blob=pdf?await ataPdfFrom(makeAtaAb,base):await makeAtaAb()}catch(e){amsg('Não foi possível gerar a ata. Verifique a internet e tente de novo.');return}
- const r=mode==='send'?await shareFile(blob,name):(dl(blob,name),'down');if(r==='cancel'){amsg('Envio cancelado.');return}
+ let blob;PDFLOCK=mode==='nac'||mode==='send';try{blob=pdf?await ataPdfFrom(makeAtaAb,base):await makeAtaAb()}catch(e){amsg('Não foi possível gerar a ata. Verifique a internet e tente de novo.');return}finally{PDFLOCK=false}
+ const r=(mode==='send'||mode==='nac')?await shareFile(blob,name,txA):(dl(blob,name),'down');if(r==='cancel'){amsg('Envio cancelado.');return}
+ if(mode==='nac'){amsg(r==='shared'?'Ata final enviada em PDF protegido (sem alterar nem copiar o texto).':'O PDF protegido foi baixado e a mensagem foi copiada: anexe o arquivo e cole a mensagem no e-mail ou WhatsApp da Secretaria Nacional.');return}
  const L=sigListA(),ns=L.filter(x=>sigOk(A.sig,x)).length;
- if(mode==='send'){const pre=r==='shared'?`Ata em PDF enviada com ${ns} de ${L.length} assinaturas. `:'A ata em PDF foi baixada: anexe o arquivo no WhatsApp ou no e-mail do Secretário. ';await $('#abSave').onclick();amsg(pre+$('#abMsg').textContent);return}
+ if(mode==='send'){const pre=r==='shared'?`Ata em PDF enviada com ${ns} de ${L.length} assinaturas, com a mensagem para o Secretário. `:'A ata em PDF foi baixada e a mensagem foi copiada: anexe o arquivo e cole a mensagem no WhatsApp ou no e-mail do Secretário. ';await $('#abSave').onclick();amsg(pre+$('#abMsg').textContent);return}
  setTimeout(async()=>{if(!(GAS_URL||API_URL)||!db||!(A.obra||'').trim()||!naoEnv(A))return;const pre=$('#abMsg').textContent;amsg(pre+' Esta abertura tinha dados que ainda não estavam na Base: enviando à Secretaria…');await $('#abSave').onclick();amsg(pre+' '+$('#abMsg').textContent)},0);
  amsg(`Ata de abertura ${pdf?'em PDF ':''}pronta, com ${ns} de ${L.length} assinaturas. ${pdf?'':'Abra no Word ou no Pages e confira. '}O que ficou em linha é para completar à mão.`)};
-$('#abAta').onclick=()=>ataA('word');$('#abPdf').onclick=()=>ataA('pdf');$('#abShare').onclick=()=>ataA('send');
+$('#abAta').onclick=()=>ataA('word');$('#abPdf').onclick=()=>ataA('pdf');$('#abShare').onclick=()=>ataA('send');$('#abNac').onclick=()=>ataA('nac');
 const docA=()=>{const o=JSON.parse(JSON.stringify(A));o.tipo='abertura';o.etapa='abertura';o.saude=null;o.salvo=new Date().toISOString();
  o.id={cong:(A.obra||'').trim(),cidade:(A.cidade||'').trim(),distrito:(A.distrito||'').trim(),sai:'Nova obra'+((A.mae||'').trim()?' – enviada por '+A.mae.trim():''),entra:(A.resp||'').trim(),posse:A.data||''};delete o.enviado;return o};
 $('#abSave').onclick=async()=>{
@@ -1262,22 +1272,24 @@ async function makeAta(){
  return docxBlob(B,'Ata de Entrega – '+(I.cong||''),st.imgs)}
 const ataE=async mode=>{
  if(!S.id.cong){msg('Preencha o nome da congregação antes de gerar a ata.');go(0);return}
- const pdf=mode!=='word',base=`Ata de Entrega - ${(S.id.cong||'congregacao').replace(/[^\p{L}\p{N} _-]/gu,'')}`,name=base+(pdf?'.pdf':'.docx');if(pdf)S.saude=scores().geral;
+ const pdf=mode!=='word',base=`Ata de Entrega - ${(S.id.cong||'congregacao').replace(/[^\p{L}\p{N} _-]/gu,'')}`+(mode==='nac'?' (final)':''),name=base+(pdf?'.pdf':'.docx');if(pdf)S.saude=scores().geral;
+ const numE=((S.cf||{}).num||'').trim(),txE=mode==='send'?txtSec('entrega da congregação',(S.id.cong||'').trim(),numE,S.id.sai||S.id.entra?`, transferência de ${(S.id.sai||'?').trim()} para ${(S.id.entra||'?').trim()}`:''):mode==='nac'?txtNac('entrega da congregação',(S.id.cong||'').trim(),numE):'';
  if(pdf)msg('Preparando o PDF…');
- let blob;try{blob=pdf?await makePdf():await makeAta()}catch(e){msg('Não foi possível gerar a ata. Verifique a internet e tente de novo.');return}
- const r=mode==='send'?await shareFile(blob,name):(dl(blob,name),'down');if(r==='cancel'){msg('Envio cancelado.');return}
+ let blob;PDFLOCK=mode==='nac'||mode==='send';try{blob=pdf?await makePdf():await makeAta()}catch(e){msg('Não foi possível gerar a ata. Verifique a internet e tente de novo.');return}finally{PDFLOCK=false}
+ const r=(mode==='send'||mode==='nac')?await shareFile(blob,name,txE):(dl(blob,name),'down');if(r==='cancel'){msg('Envio cancelado.');return}
+ if(mode==='nac'){msg(r==='shared'?'Ata final enviada em PDF protegido (sem alterar nem copiar o texto).':'O PDF protegido foi baixado e a mensagem foi copiada: anexe o arquivo e cole a mensagem no e-mail ou WhatsApp da Secretaria Nacional.');await autoEnvE($('#msg').textContent);return}
  const ns=sigListE().filter(x=>sigOk(S.sig,x)).length;
- if(mode==='send'){const pre=r==='shared'?`Ata em PDF enviada${ns?` com ${ns} assinatura(s)`:''}. `:'A ata em PDF foi baixada: anexe o arquivo no WhatsApp ou no e-mail do Secretário. ';await $('#bSave').onclick();msg(pre+$('#msg').textContent);return}
+ if(mode==='send'){const pre=r==='shared'?`Ata em PDF enviada${ns?` com ${ns} assinatura(s)`:''}, com a mensagem para o Secretário. `:'A ata em PDF foi baixada e a mensagem foi copiada: anexe o arquivo e cole a mensagem no WhatsApp ou no e-mail do Secretário. ';await $('#bSave').onclick();msg(pre+$('#msg').textContent);return}
  const _m=()=>$('#msg').textContent;setTimeout(()=>autoEnvE(_m()),0);
  msg((ns?`Ata gerada com ${ns} assinatura(s). `:'')+(S.cf.data||S.cf.decisao?`Ata pronta${pdf?' em PDF':''}, em forma de minuta e já preenchida com os dados do protocolo. ${pdf?'':'Abra no Word ou no Pages e confira. '}Quem não assinou assina à mão na cópia impressa.`:'Ata gerada com os dados da pré-entrega. A Conferência (seção 9) ainda não foi preenchida, por isso os valores contados, as chaves e a decisão ficaram em branco.'))};
-$('#bAta').onclick=()=>ataE('word');$('#bAtaSh').onclick=()=>ataE('send');
+$('#bAta').onclick=()=>ataE('word');$('#bAtaSh').onclick=()=>ataE('send');$('#bAtaNac').onclick=()=>ataE('nac');
 
 /* ---------- PDF ---------- */
 const lib=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
 let libsP;const libs=()=>libsP||(libsP=window.jspdf&&window.jspdf.jsPDF?Promise.resolve():lib('vendor/jspdf.umd.min.js').then(()=>lib('vendor/jspdf.plugin.autotable.min.js')));
 const SIT={esc:'Próprio, escriturado',semesc:'Próprio, sem escritura',alug:'Alugado',ced:'Cedido / emprestado',nao:'Não tem local',igreja:'Da igreja',pastor:'Aluguel pago pelo pastor',na:'Não se aplica',sim:'Sim'},CT={esc:'Por escrito',verb:'Verbal',nao:'Não há'},YN={sim:'Sim',nao:'Não',na:'Não se aplica',and:'Em andamento'},LV={atu:'Atualizado',par:'Parcial',nao:'Não tem / atrasado'},CS={dia:'Em dia',atr:'Atrasada',na:'Não se aplica'},DS={at:'Ativo',vago:'Sem líder',in:'Inativo'},IS={bom:'Bom',reg:'Regular',ruim:'Ruim'},NC={sim:'Emitido',aut:'Conferido pela autoridade da transferência',sol:'Solicitado',nao:'Não solicitado'};
 async function makePdf(){
- await libs();const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
+ await libs();const {jsPDF}=window.jspdf;const doc=new jsPDF(pdfOpts());doc.setProperties({title:'Ata e Protocolo de Entrega',author:'Secretaria Regional INJ Centro-Sul',creator:'Secretaria Regional INJ Centro-Sul'});
  const W=210,M=14,NAVY=[24,90,157],GOLD=[246,180,44];let y=0;
  const R=scores(),T=totals(),P=allPend(),I=S.id;
  const head=()=>{doc.setFillColor(...NAVY);doc.rect(0,0,W,30,'F');try{doc.setFillColor(255,255,255);doc.roundedRect(M,4,30,22,2,2,'F');doc.addImage($('#logo').src,'PNG',M+1.5,5.5,27,19)}catch(e){}doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text('Ata de Entrega da Congregação',M+36,14);doc.setFont('helvetica','normal');doc.setFontSize(12);doc.text('Igreja do Nome de Jesus · Região Centro-Sul · Secretaria Regional',M+36,21);doc.setTextColor(20,32,51);y=38};
@@ -1332,7 +1344,7 @@ $('#bPdf').onclick=async()=>{msg('Gerando o PDF…');S.saude=scores().geral;let 
  const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),4000);msg('PDF pronto.');await autoEnvE('PDF pronto.')};
 
 /* ---------- aviso de versão nova da página ---------- */
-const APP_V='2026-12-28d';
+const APP_V='2026-12-28f';
 async function checkV(){try{const r=await fetch('versao.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==APP_V&&!document.getElementById('novaV')){const b=document.createElement('div');b.id='novaV';b.className='robar';b.style.cursor='pointer';b.textContent='Há uma versão nova desta página. Toque aqui para atualizar (seus dados continuam guardados).';b.onclick=()=>{const u=new URL(location.href);u.searchParams.set('v',v);location.replace(u.toString())};document.body.prepend(b)}}catch(e){}}
 setTimeout(checkV,2000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkV()});
 (async()=>{
