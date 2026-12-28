@@ -97,6 +97,7 @@ td input,td select{min-height:40px;padding:7px 9px}
    <label>Cidade / UF<input data-k="id.cidade" placeholder="São Paulo / SP"></label>
    <label>Distrito<input data-k="id.distrito"></label>
    <label>Supervisor do distrito<input data-k="id.supervisor"></label>
+   <label>O supervisor estará na entrega?<select data-k="id.supPres"><option value="">Sim, estará presente</option><option value="nao">Não, não foi delegado para esta entrega</option></select></label>
    <label>Tipo de congregação<select data-k="id.tipo"><option value=""></option><option>Projeção</option><option>Formação</option><option>Conformada</option></select></label>
    <label>Pastor que sai<input data-k="id.sai"></label>
    <label>Pastor (ou obreiro) que entra<input data-k="id.entra"></label>
@@ -255,11 +256,13 @@ td input,td select{min-height:40px;padding:7px 9px}
   <h2>8. Nada Consta e pendências</h2>
   <div class="rule">Sem os dois Nada Consta, a congregação não está apta para entrega, salvo exceção autorizada pelo Conselho Missionário (RI § 65).</div>
   <div class="g">
-   <label>Nada Consta da Tesouraria Regional<select data-k="nc.tes"><option value=""></option><option value="sim">Emitido</option><option value="sol">Solicitado</option><option value="nao">Não solicitado</option></select></label>
+   <label>Nada Consta da Tesouraria Regional<select data-k="nc.tes"><option value=""></option><option value="sim">Emitido</option><option value="aut">Conferido pela autoridade da transferência</option><option value="sol">Solicitado</option><option value="nao">Não solicitado</option></select></label>
    <label>Data de emissão<input type="date" data-k="nc.tesData"></label>
-   <label>Nada Consta da Associação Betel<select data-k="nc.betel"><option value=""></option><option value="sim">Emitido</option><option value="sol">Solicitado</option><option value="nao">Não solicitado</option></select></label>
+   <label>Nada Consta da Associação Betel<select data-k="nc.betel"><option value=""></option><option value="sim">Emitido</option><option value="aut">Conferido pela autoridade da transferência</option><option value="sol">Solicitado</option><option value="nao">Não solicitado</option></select></label>
    <label>Data de emissão<input type="date" data-k="nc.betelData"></label>
+   <label>Quem conferiu (se foi a autoridade da transferência)<input data-k="nc.autNome" placeholder="Ex.: Carlos J. Hernández, Bispo Missionário"></label>
   </div>
+  <p class="lead">Se a autoridade que faz a transferência já tem as informações da Tesouraria e da Betel, pode marcar “Conferido pela autoridade da transferência” sem esperar o documento do tesoureiro. Vale como Nada Consta na saúde e na ata.</p>
   <h3>Solicitar o Nada Consta</h3>
   <p class="lead">Toque no botão: o WhatsApp abre com o pedido pronto para o Ir. Edvaldo Vasconcellos (Tesoureiro Regional e da Associação Betel). É só enviar.</p>
   <div class="acts">
@@ -423,6 +426,7 @@ body.ro input:disabled,body.ro select:disabled,body.ro textarea:disabled{opacity
    <label>Cidade / UF<input data-a="cidade" placeholder="Ex.: Estância Velha / RS"></label>
    <label>Distrito<input data-a="distrito"></label>
    <label>Supervisor do distrito<input data-a="supervisor"></label>
+   <label>O supervisor estará na abertura?<select data-a="supPres"><option value="">Sim, estará presente</option><option value="nao">Não, não foi delegado para esta abertura</option></select></label>
    <label>Natureza inicial<select data-a="natureza"><option value=""></option><option>Projeção</option><option>Formação</option><option>Conformada</option></select></label>
    <label>Data da abertura<input type="date" data-a="data"></label>
    <label>Hora<input type="time" data-a="hora"></label>
@@ -617,11 +621,12 @@ function scores(){
   const venc=F.dividas.filter(d=>d.venc&&pd(d.venc)<t).length;
   r.fin=Math.round((F.envios==='sim'?30:0)+(ap.length?ap.filter(c=>c.st==='dia').length/ap.length*25:25)+(venc?0:20)+F.contab.filter(Boolean).length/CONTAB.length*25)}else r.fin=null;
  const V=S.inv;if(V.itens.length||V.data||V.fotos){const d=pd(V.data);r.inv=(V.itens.length?60:0)+(d&&(t-d)/864e5<=365?25:0)+(V.fotos?15:0)}else r.inv=null;
- const N=S.nc;if(N.tes||N.betel||N.relEnvios||N.contratos||N.excecao){r.doc=N.excecao&&N.tes!=='sim'&&N.betel!=='sim'?70:(N.tes==='sim'?35:0)+(N.betel==='sim'?35:0)+(N.relEnvios?15:0)+(N.contratos||S.imo.sit!=='alug'?15:0)}else r.doc=null;
+ const N=S.nc;if(N.tes||N.betel||N.relEnvios||N.contratos||N.excecao){r.doc=N.excecao&&!ncOk(N.tes)&&!ncOk(N.betel)?70:(ncOk(N.tes)?35:0)+(ncOk(N.betel)?35:0)+(N.relEnvios?15:0)+(N.contratos||S.imo.sit!=='alug'?15:0)}else r.doc=null;
  const vals=Object.values(r).filter(v=>v!=null);r.geral=vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length):null;return r}
 const col=v=>v==null?'#9aa7b8':v>=80?'var(--ok)':v>=50?'var(--warn)':'var(--bad)';
 const cls=v=>v==null?'':v>=80?'g':v>=50?'y':'r';
-const apto=()=>(S.nc.tes==='sim'&&S.nc.betel==='sim')||!!S.nc.excecao;
+function ncOk(v){return v==='sim'||v==='aut'}
+const apto=()=>(ncOk(S.nc.tes)&&ncOk(S.nc.betel))||!!S.nc.excecao;
 
 function autoPend(){
  const P=[],t=today(),add=(d,a,p)=>P.push({d,a,p,auto:1});
@@ -643,7 +648,7 @@ function autoPend(){
  const fc=CONTAB.filter((_,i)=>!S.fin.contab[i]);if(fc.length&&fc.length<CONTAB.length)add(`Falta entregar: ${fc.join(', ').toLowerCase()}`,'Finanças','media');else if(fc.length===CONTAB.length)add('Nenhum documento contábil entregue','Finanças','alta');
  if(!S.inv.itens.length)add('Fazer o inventário de bens (RI § 65)','Inventário','alta');
  S.inv.itens.forEach(x=>{if(x.st==='ruim'&&x.n)add(`Reparar ou repor: ${x.n}`,'Inventário','baixa')});
- if(!S.nc.excecao){if(S.nc.tes!=='sim')add('Obter o Nada Consta da Tesouraria Regional','Nada Consta','alta');if(S.nc.betel!=='sim')add('Obter o Nada Consta da Associação Betel','Nada Consta','alta')}
+ if(!S.nc.excecao){if(!ncOk(S.nc.tes))add('Obter o Nada Consta da Tesouraria Regional','Nada Consta','alta');if(!ncOk(S.nc.betel))add('Obter o Nada Consta da Associação Betel','Nada Consta','alta')}
  if(!S.nc.relEnvios)add('Anexar o relatório de envios da Tesouraria','Nada Consta','media');
  return P}
 function allPend(){const o={alta:0,media:1,baixa:2};return[...autoPend(),...S.pend.filter(p=>p.d).map(p=>({...p,p:p.p||'media',a:p.a||'Geral'}))].sort((a,b)=>o[a.p]-o[b.p])}
@@ -670,7 +675,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('#ncTes,#ncBet');
 function renderRes(R,T){
  envSt();renderSigsE();
  const g=R.geral;$('#gNum').textContent=g==null?'–':g+'%';const a=$('#gArc');a.setAttribute('stroke-dasharray',`${g||0} 100`);a.setAttribute('stroke',col(g));
- const ap=apto();$('#apto').className='apto '+(ap?'ok':'no');$('#apto').textContent=ap?(S.nc.excecao&&!(S.nc.tes==='sim'&&S.nc.betel==='sim')?'Apta por exceção do Conselho':'Apta para entrega'):'Ainda não apta: faltam os Nada Consta';
+ const ap=apto();$('#apto').className='apto '+(ap?'ok':'no');$('#apto').textContent=ap?(S.nc.excecao&&!(ncOk(S.nc.tes)&&ncOk(S.nc.betel))?'Apta por exceção do Conselho':'Apta para entrega'):'Ainda não apta: faltam os Nada Consta';
  $('#bars').innerHTML=AREAS.map(([k,l])=>`<div class="bar"><span>${l}</span><div class="tr"><div class="fl" style="width:${R[k]??0}%;background:${col(R[k])}"></div></div><span class="v">${R[k]==null?'—':R[k]+'%'}</span></div>`).join('');
  const P=allPend();
  $('#kpis').innerHTML=[[brl(T.saldo),'Saldo a entregar'],[brl(T.div),'Total devido'],[brl(T.med),'Entrada média mensal'],[S.sec.e?.membros||'—','Membros ativos'],[T.itens,'Bens inventariados'],[P.filter(p=>p.p==='alta').length,'Pendências urgentes']].map(([b,s])=>`<div class="kpi"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
@@ -841,7 +846,7 @@ async function readView(c){
  const txt=new TextDecoder().decode(c[0]==='z'?await pipe(u8,new DecompressionStream('deflate-raw')):u8);
  const d=JSON.parse(txt);if(!d.sec)throw 0;delete d.pas;return d}
 function admTxt(link){const I=S.id,R=scores(),P=allPend(),urg=P.filter(p=>p.p==='alta');
- const ap=apto()?(S.nc.excecao&&!(S.nc.tes==='sim'&&S.nc.betel==='sim')?'Apta por exceção do Conselho':'Apta para entrega'):'Ainda não apta: faltam os Nada Consta';
+ const ap=apto()?(S.nc.excecao&&!(ncOk(S.nc.tes)&&ncOk(S.nc.betel))?'Apta por exceção do Conselho':'Apta para entrega'):'Ainda não apta: faltam os Nada Consta';
  return [(I.adm||'').trim()?`Paz do Senhor, ${I.adm.trim()}.`:'Paz do Senhor.','',
  `Segue o andamento do *Protocolo de Entrega* da congregação *${(I.cong||'').trim()}*${I.cidade?` (${I.cidade.trim()})`:''}.`,'',
  `*Quem entrega:* ${(I.sai||'').trim()}${CONDS[I.condSai]?` (${CONDS[I.condSai]})`:''}`,
@@ -938,7 +943,7 @@ function sigTable(list,store){
  const xml='<w:tbl><w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="4819"/><w:gridCol w:w="4819"/></w:tblGrid>'+`<w:tr><w:trPr><w:cantSplit/></w:trPr>${col(0)}${col(1)}</w:tr></w:tbl>`;
  REC=rec0;return{xml,imgs}}
 function sigListE(){const I=S.id,C=S.cf||{};
- return[{k:'bispo',nome:(C.diretoria||'').trim(),cargo:'Bispo Missionário'},{k:'secreg',nome:(C.secReg||'').trim(),cargo:'Secretário da Região'},{k:'sup',nome:(I.supervisor||'').trim(),cargo:'Supervisor do Distrito'+(I.distrito?' '+I.distrito.trim():'')},{k:'sai',nome:(I.sai||'').trim(),cargo:'Pastor que entrega'},{k:'entra',nome:(I.entra||'').trim(),cargo:'Pastor que recebe'}]}
+ return[{k:'bispo',nome:(C.diretoria||'').trim(),cargo:'Bispo Missionário'},{k:'secreg',nome:(C.secReg||'').trim(),cargo:'Secretário da Região'},...(I.supPres==='nao'?[]:[{k:'sup',nome:(I.supervisor||'').trim(),cargo:'Supervisor do Distrito'+(I.distrito?' '+I.distrito.trim():'')}]),{k:'sai',nome:(I.sai||'').trim(),cargo:'Pastor que entrega'},{k:'entra',nome:(I.entra||'').trim(),cargo:'Pastor que recebe'}]}
 
 /* ---------- ata em PDF (mesmo texto da ata em Word) ---------- */
 let REC=null;
@@ -1053,7 +1058,7 @@ const amsg=t=>{$('#abMsg').textContent=t};
 const encar=c=>['cartao','licenca','obreiro'].includes(c);
 function sigListA(){const t=v=>(v||'').trim(),L=[
  {k:'bispo',nome:t(A.pres),cargo:'Bispo Missionário'},{k:'secreg',nome:t(A.secReg),cargo:'Secretário da Região'},
- {k:'sup',nome:t(A.supervisor),cargo:'Supervisor do Distrito'+(A.distrito?' '+t(A.distrito):'')}];
+ ...(A.supPres==='nao'?[]:[{k:'sup',nome:t(A.supervisor),cargo:'Supervisor do Distrito'+(A.distrito?' '+t(A.distrito):'')}])];
  if(t(A.mae)||t(A.maePastor))L.push({k:'mae',nome:t(A.maePastor),cargo:'Pastor da congregação que envia'+(t(A.mae)?' ('+t(A.mae)+')':'')});
  L.push({k:'resp',nome:t(A.resp),cargo:encar(A.cond)?'Encarregado da nova obra':'Pastor da nova obra'});
  if(encar(A.cond)||t(A.adm))L.push({k:'adm',nome:t(A.adm),cargo:'Pastor administrador'});
@@ -1186,8 +1191,9 @@ async function makeAta(){
  if(fp.length){const t=lista(fp);sit.push(t.charAt(0).toUpperCase()+t.slice(1)+'.')}
  if(S.inv.itens.length)sit.push(`O inventário${S.inv.data?' de '+fd(S.inv.data):''} tem ${T.itens} itens, que pertencem à Igreja do Nome de Jesus (RI § 100).`);
  const N=S.nc||{};
- if(N.tes==='sim'&&N.betel==='sim')sit.push(`Os Nada Consta da Tesouraria Regional e da Associação Betel foram emitidos${N.tesData&&N.tesData===N.betelData?' em '+fd(N.tesData):N.tesData||N.betelData?` em ${fd(N.tesData)||'—'} e ${fd(N.betelData)||'—'}, respectivamente`:''}.`);
- else{const nc=(q,v,d)=>v==='sim'?`o Nada Consta da ${q} foi emitido${d?' em '+fd(d):''}`:`o Nada Consta da ${q} está pendente`;const t=lista([nc('Tesouraria Regional',N.tes,N.tesData),nc('Associação Betel',N.betel,N.betelData)]);sit.push(t.charAt(0).toUpperCase()+t.slice(1)+(N.excecao?`, com exceção autorizada pelo Conselho Missionário${N.excRef?' ('+N.excRef.trim()+')':''}.`:'.'))}
+ if(N.tes==='aut'&&N.betel==='aut')sit.push(`A situação junto à Tesouraria Regional e à Associação Betel foi conferida pela autoridade da transferência${(N.autNome||'').trim()?', '+N.autNome.trim():''}${N.tesData?', em '+fd(N.tesData):''}, com as informações prévias, valendo como Nada Consta.`);
+ else if(N.tes==='sim'&&N.betel==='sim')sit.push(`Os Nada Consta da Tesouraria Regional e da Associação Betel foram emitidos${N.tesData&&N.tesData===N.betelData?' em '+fd(N.tesData):N.tesData||N.betelData?` em ${fd(N.tesData)||'—'} e ${fd(N.betelData)||'—'}, respectivamente`:''}.`);
+ else{const an=(N.autNome||'').trim(),nc=(q,v,d)=>v==='sim'?`o Nada Consta da ${q} foi emitido${d?' em '+fd(d):''}`:v==='aut'?`a situação junto à ${q} foi conferida pela autoridade da transferência${an?', '+an:''}${d?', em '+fd(d):''}, com as informações prévias, valendo como Nada Consta`:`o Nada Consta da ${q} está pendente`;const t=lista([nc('Tesouraria Regional',N.tes,N.tesData),nc('Associação Betel',N.betel,N.betelData)]);sit.push(t.charAt(0).toUpperCase()+t.slice(1)+(N.excecao?`, com exceção autorizada pelo Conselho Missionário${N.excRef?' ('+N.excRef.trim()+')':''}.`:'.'))}
  p([bl('Situação entregue.'),' '+(sit.join(' ')||'Conforme o protocolo anexo.')]);
  // valores e chaves
  const temCx=(C.notas??'')!==''||(C.moedas??'')!=='',cx=num(C.notas)+num(C.moedas),temBc=(C.banco??'')!=='';
@@ -1238,7 +1244,7 @@ $('#bAta').onclick=()=>ataE('word');$('#bAtaSh').onclick=()=>ataE('send');
 /* ---------- PDF ---------- */
 const lib=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
 let libsP;const libs=()=>libsP||(libsP=window.jspdf&&window.jspdf.jsPDF?Promise.resolve():lib('vendor/jspdf.umd.min.js').then(()=>lib('vendor/jspdf.plugin.autotable.min.js')));
-const SIT={esc:'Próprio, escriturado',semesc:'Próprio, sem escritura',alug:'Alugado',ced:'Cedido / emprestado',nao:'Não tem local',igreja:'Da igreja',pastor:'Aluguel pago pelo pastor',na:'Não se aplica',sim:'Sim'},CT={esc:'Por escrito',verb:'Verbal',nao:'Não há'},YN={sim:'Sim',nao:'Não',na:'Não se aplica',and:'Em andamento'},LV={atu:'Atualizado',par:'Parcial',nao:'Não tem / atrasado'},CS={dia:'Em dia',atr:'Atrasada',na:'Não se aplica'},DS={at:'Ativo',vago:'Sem líder',in:'Inativo'},IS={bom:'Bom',reg:'Regular',ruim:'Ruim'},NC={sim:'Emitido',sol:'Solicitado',nao:'Não solicitado'};
+const SIT={esc:'Próprio, escriturado',semesc:'Próprio, sem escritura',alug:'Alugado',ced:'Cedido / emprestado',nao:'Não tem local',igreja:'Da igreja',pastor:'Aluguel pago pelo pastor',na:'Não se aplica',sim:'Sim'},CT={esc:'Por escrito',verb:'Verbal',nao:'Não há'},YN={sim:'Sim',nao:'Não',na:'Não se aplica',and:'Em andamento'},LV={atu:'Atualizado',par:'Parcial',nao:'Não tem / atrasado'},CS={dia:'Em dia',atr:'Atrasada',na:'Não se aplica'},DS={at:'Ativo',vago:'Sem líder',in:'Inativo'},IS={bom:'Bom',reg:'Regular',ruim:'Ruim'},NC={sim:'Emitido',aut:'Conferido pela autoridade da transferência',sol:'Solicitado',nao:'Não solicitado'};
 async function makePdf(){
  await libs();const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
  const W=210,M=14,NAVY=[24,90,157],GOLD=[246,180,44];let y=0;
@@ -1253,7 +1259,7 @@ async function makePdf(){
  {const C=S.cf||{},dt=pd(C.data)||pd(I.despedida),pres=(C.diretoria||'').trim(),B='______';
   doc.setFont('helvetica','bold');doc.setFontSize(12.5);doc.text(`Ata nº ${B} / SEC-REG-CS / ${dt?dt.getFullYear():'20__'}`,M,y);y+=7;
   para(`${dt?`Em ${dt.getDate()} de ${MESES[dt.getMonth()]} de ${dt.getFullYear()}`:'Em ____ de ____________ de ______'}${C.hora?', às '+C.hora.replace(':','h'):''}, na Congregação ${(I.cong||'').trim()} da Igreja do Nome de Jesus${I.cidade?', em '+I.cidade.trim():''}, reuniram-se${pres?', sob a presidência de '+pres+',':''} os abaixo assinados para conferir e registrar a entrega da congregação de ${(I.sai||'').trim()||'______'} a ${(I.entra||'').trim()||'______'}, por decisão da Diretoria da Região Centro-Sul${I.ata?' (Ata '+I.ata.trim()+(I.ataData?', de '+fd(I.ataData):'')+')':''} e conforme o Regulamento Interno, Art. 14, § 65. O que foi entregue e conferido fica registrado a seguir.`)}
- kv([['Congregação',I.cong],['Cidade / UF',I.cidade],['Distrito',I.distrito],['Supervisor do distrito',I.supervisor],['Tipo',I.tipo],['Pastor que sai',[I.sai,CONDS[I.condSai]].filter(Boolean).join(' · ')],['Pastor que entra',[I.entra,CONDS[I.condEntra]].filter(Boolean).join(' · ')],['Pastor administrador',[I.adm,I.admTel].filter(Boolean).join(' · ')],['Despedida',fd(I.despedida)],['Posse',fd(I.posse)],['Ata da Diretoria',[I.ata,fd(I.ataData)].filter(Boolean).join(' · ')],['Tempo na congregação',I.tempo]]);
+ kv([['Congregação',I.cong],['Cidade / UF',I.cidade],['Distrito',I.distrito],['Supervisor do distrito',I.supervisor?(I.supervisor.trim()+(I.supPres==='nao'?' (não esteve na entrega)':'')):''],['Tipo',I.tipo],['Pastor que sai',[I.sai,CONDS[I.condSai]].filter(Boolean).join(' · ')],['Pastor que entra',[I.entra,CONDS[I.condEntra]].filter(Boolean).join(' · ')],['Pastor administrador',[I.adm,I.admTel].filter(Boolean).join(' · ')],['Despedida',fd(I.despedida)],['Posse',fd(I.posse)],['Ata da Diretoria',[I.ata,fd(I.ataData)].filter(Boolean).join(' · ')],['Tempo na congregação',I.tempo]]);
  h2('Resumo da saúde administrativa');
  need(60);doc.setFont('helvetica','bold');doc.setFontSize(30);const gc=R.geral==null?[154,167,184]:R.geral>=80?[47,154,79]:R.geral>=50?[224,160,0]:[210,65,47];doc.setTextColor(...gc);doc.text(R.geral==null?'–':R.geral+'%',M,y+10);doc.setFontSize(12.5);doc.setTextColor(20,32,51);doc.text(apto()?['Apta para entrega']:['Ainda não apta:','faltam os Nada Consta'],M,y+17);
  let by=y;AREAS.forEach(([k,l])=>{const v=R[k];doc.setFont('helvetica','normal');doc.setFontSize(12);doc.text(l,M+58,by+4);doc.setFillColor(232,240,250);doc.roundedRect(M+95,by,70,5,2,2,'F');if(v){const c=v>=80?[47,154,79]:v>=50?[224,160,0]:[210,65,47];doc.setFillColor(...c);doc.roundedRect(M+95,by,Math.max(4,70*v/100),5,2,2,'F')}doc.text(v==null?'—':v+'%',M+168,by+4);by+=9});y=Math.max(y+26,by)+4;
@@ -1269,7 +1275,7 @@ async function makePdf(){
  kv([['Contabilidade entregue',CONTAB.filter((_,i)=>S.fin.contab[i]).join(', ')||'Nenhum documento']]);para(S.fin.obs);
  h2('Inventário');kv([['Data do inventário',fd(S.inv.data)],['Fotos enviadas',S.inv.fotos?'Sim':'Não']]);tbl(['Item','Qtd.','Estado','Onde está','Observação'],S.inv.itens.filter(x=>x.n).map(x=>[x.n,x.q,IS[x.st]||'',x.loc,x.obs]));
  if($('#incConf').checked){h2('Situação pastoral (confidencial)');kv([['Membros afastados',S.pas.afastados||''],['Disciplinas em andamento',S.pas.disciplinas||''],['Famílias em situação delicada',S.pas.familias||''],['Conflitos e alertas',S.pas.conflitos||''],['O que funciona bem',S.pas.bem||''],['Conselho ao pastor que chega',S.pas.conselho||'']])}
- h2('Nada Consta e anexos');kv([['Tesouraria Regional',[NC[S.nc.tes],fd(S.nc.tesData)].filter(Boolean).join(' · ')],['Associação Betel',[NC[S.nc.betel],fd(S.nc.betelData)].filter(Boolean).join(' · ')],['Anexos',[S.nc.relEnvios&&'relatório de envios',S.nc.contratos&&'contratos',S.nc.orcamento&&'orçamento anual',S.nc.escritura&&'escritura ou documento do imóvel'].filter(Boolean).join(', ')],['Exceção do Conselho',S.nc.excecao?('Sim. '+(S.nc.excRef||'')):'']]);
+ h2('Nada Consta e anexos');kv([['Tesouraria Regional',[NC[S.nc.tes],S.nc.tes==='aut'?(S.nc.autNome||'').trim():'',fd(S.nc.tesData)].filter(Boolean).join(' · ')],['Associação Betel',[NC[S.nc.betel],S.nc.betel==='aut'?(S.nc.autNome||'').trim():'',fd(S.nc.betelData)].filter(Boolean).join(' · ')],['Anexos',[S.nc.relEnvios&&'relatório de envios',S.nc.contratos&&'contratos',S.nc.orcamento&&'orçamento anual',S.nc.escritura&&'escritura ou documento do imóvel'].filter(Boolean).join(', ')],['Exceção do Conselho',S.nc.excecao?('Sim. '+(S.nc.excRef||'')):'']]);
  const cc=num(S.cf.notas)+num(S.cf.moedas),CF=S.cf||{},temCf=!!(CF.data||CF.decisao||CF.notas||CF.moedas||CF.banco||CF.chaves||(CF.areas||[]).some(x=>x&&(x.ok||x.obs)));
  if(temCf){h2('Conferência no dia');
   kv([['Data e hora',[fd(CF.data),CF.hora].filter(Boolean).join(' · ')],['Caixa contado',(CF.notas||CF.moedas)?brl(cc):''],['Banco conferido',CF.banco?brl(num(CF.banco)):''],['Chaves entregues',CF.chaves||''],['Diferença com o declarado',(CF.notas||CF.moedas||CF.banco)?brl(cc+num(CF.banco)-T.saldo):''],...AVAL.map(([k,l])=>[l,CF.aval?.[k]||'']),['Qualificação geral',CF.aval?.geral||'']]);
