@@ -26,6 +26,7 @@ Base normativa: Regulamento Interno INJ, Art. 14, § 65 (entrega da igreja em di
 - Nada Consta (28/12/2026): opção "Conferido pela autoridade da transferência" (valor `aut`, com `nc.autNome`), que vale como Nada Consta na saúde, no "apta" e na ata.
 - Supervisor (28/12/2026): `id.supPres` / `A.supPres` = 'nao' quando o supervisor não foi delegado; aí ele sai das assinaturas da ata (Word e PDF) e da tela.
 - Assinaturas (28/12/2026): em cada cartão dá para escrever o nome (grava no campo de origem, ex.: Bispo = cf.diretoria), "Não esteve: tirar da ata" (`sigOff`) e "+ Acrescentar quem assina" (`sigExtra`: nome e cargo). Vale na tela, na ata Word e no PDF, na entrega e na abertura.
+- Nº da ata de entrega (28/12/2026): campo `cf.num` na Conferência (seção 9), sai no cabeçalho da ata Word e PDF. A ata não traz mais a anotação "Assinado na tela em ..." (continua só na tela); a data da ata é a da conferência.
 - Ao baixar a ata (PDF ou Word) de um protocolo com mudanças não enviadas, a página envia sozinha à Base.
 - Na Base, "Ata (PDF)" baixa a ata de qualquer protocolo com os dados da última vez que foi enviado, sem trocar o protocolo aberto no aparelho. "Abrir" avisa se o protocolo do aparelho tem mudanças não enviadas.
 - Se a equipe criar a API própria do servidor, preencha `API_URL` e deixe `GAS_URL` vazio.

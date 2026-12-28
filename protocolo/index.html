@@ -296,6 +296,7 @@ td input,td select{min-height:40px;padding:7px 9px}
   <div class="g">
    <label>Data<input type="date" data-k="cf.data"></label>
    <label>Hora<input type="time" data-k="cf.hora"></label>
+   <label>Nº desta ata de entrega<input data-k="cf.num" placeholder="Ex.: 002"></label>
    <label>Membro da Diretoria<input data-k="cf.diretoria"></label>
    <label>Membro do Conselho Missionário<input data-k="cf.conselho"></label>
   </div>
@@ -932,14 +933,14 @@ function docxBlob(B,title,imgs=[]){
  return zipBlob(files,'application/vnd.openxmlformats-officedocument.wordprocessingml.document')}
 const nrm=v=>String(v||'').trim().replace(/\s+/g,' ').toLowerCase();
 const sigOk=(store,s)=>{const v=store&&store[s.k];return v&&v.img&&nrm(v.nome)===nrm(s.nome)&&nrm(s.nome)?v:null};
-const quandoSig=v=>{const d=new Date(v.em);return isNaN(d)?'':`${v.foto?'Assinatura em foto, enviada':'Assinado na tela'} em ${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`};
+const quandoSig=(v,s)=>{const d=new Date(v.em);if(isNaN(d))return'';if(s&&s.orig)return`Registro da assinatura de ${fd(s.orig)}, lançado em ${d.toLocaleDateString('pt-BR')}`;return`${v.foto?'Assinatura em foto, enviada':'Assinado na tela'} em ${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`};
 function sigTable(list,store){
  const rec0=REC;REC=null;if(rec0)rec0.push({sig:list.map(s=>({k:s.k,nome:s.nome,cargo:s.cargo,v:sigOk(store,s)}))});
  const imgs=[];let n=0;
  const blk=s=>{const v=sigOk(store,s);let img='';
   if(v){n++;const rid='rIdSig'+n;imgs.push({rid,name:`assinatura-${n}.png`,data:dataU8(v.img)});img=wp([{raw:drw(rid,100+n,1800000,600000,'Assinatura '+n)}],{bf:16,af:0,ln:240,jc:'left',keep:true,kl:true})}
   const segs=[{t:'__________________________',s:16},'\n',{t:(s.nome||'').trim()||'Nome: ____________________',b:true,s:16},'\n',{t:s.cargo,s:16},'\n',{t:'RG/RNE: ______________',s:16}];
-  if(v)segs.push('\n',{t:quandoSig(v),s:14,i:true});
+  
   return img+wp(segs,{bf:v?0:16,af:0,ln:240,jc:'left',kl:true})};
  const col=k=>`<w:tc><w:tcPr><w:tcW w:w="4819" w:type="dxa"/></w:tcPr>${list.filter((_,i)=>i%2===k).map(blk).join('')||'<w:p/>'}</w:tc>`;
  const xml='<w:tbl><w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="4819"/><w:gridCol w:w="4819"/></w:tblGrid>'+`<w:tr><w:trPr><w:cantSplit/></w:trPr>${col(0)}${col(1)}</w:tr></w:tbl>`;
@@ -950,8 +951,10 @@ function sigBaseE(){const I=S.id,C=S.cf||{};
 /* ---------- quem assina: editar nome, tirar quem não esteve, acrescentar ---------- */
 const SIGSRC={E:{bispo:'cf.diretoria',secreg:'cf.secReg',sup:'id.supervisor',sai:'id.sai',entra:'id.entra'},A:{bispo:'pres',secreg:'secReg',sup:'supervisor',mae:'maePastor',resp:'resp',adm:'adm',t1:'t1',t2:'t2'}};
 const sgObj=w=>w==='E'?S:A;
+function sigDate(w){return w==='E'?((S.cf||{}).data||S.id.despedida||S.id.posse||''):(A.data||'')}
 function sigFinal(w,base){const o=sgObj(w),off=o.sigOff||{},L=base.filter(x=>!off[x.k]);
- (o.sigExtra||[]).forEach(x=>L.push({k:'x'+x.id,nome:(x.nome||'').trim(),cargo:(x.cargo||'').trim()||'Assinante',extra:x.id}));return L}
+ (o.sigExtra||[]).forEach(x=>L.push({k:'x'+x.id,nome:(x.nome||'').trim(),cargo:(x.cargo||'').trim()||'Assinante',extra:x.id}));
+ const od=o.sigOrig?sigDate(w):'';if(od)L.forEach(x=>x.orig=od);return L}
 function sigListE(){return sigFinal('E',sigBaseE())}
 function sigListA(){return sigFinal('A',sigBaseA())}
 function sigOffList(w){const o=sgObj(w),off=o.sigOff||{},base=w==='E'?sigBaseE():sigBaseA(),R=base.filter(x=>off[x.k]);
@@ -963,7 +966,7 @@ function sigSetName(w,k,f,v){const o=sgObj(w);
 document.addEventListener('input',e=>{const el=e.target;if(RO||!el.dataset||!el.dataset.sf)return;
  sigSetName(el.dataset.sw,el.dataset.sk,el.dataset.sf,el.value);
  const c=el.closest('.sig');if(c){const b=c.querySelector('.who b'),sp=c.querySelector('.who span');const row=el.dataset.sf==='nome'?b:sp;if(row)row.textContent=el.value||(el.dataset.sf==='nome'?'(falta o nome)':'Assinante')}});
-document.addEventListener('change',e=>{const el=e.target;if(!el.dataset||!el.dataset.sf)return;const w=el.dataset.sw;setTimeout(()=>{if(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.sf)return;w==='E'?(renderSigsE(),renderCurE()):renderSigsA()},350)});
+document.addEventListener('change',e=>{const el=e.target;if(el.dataset&&el.dataset.sigorig!=null&&!RO){const w=el.dataset.sw,o=sgObj(w);o.sigOrig=el.checked;o.alt=new Date().toISOString();if(w==='E'){persist();renderSigsE()}else{persistA();renderSigsA()}return}if(!el.dataset||!el.dataset.sf)return;const w=el.dataset.sw;setTimeout(()=>{if(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.sf)return;w==='E'?(renderSigsE(),renderCurE()):renderSigsA()},350)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sigoff],[data-sigon],[data-sigadd]');if(!b||RO)return;const w=b.dataset.sw,o=sgObj(w);
  if(b.dataset.sigadd!=null){(o.sigExtra||(o.sigExtra=[])).push({id:uid(),nome:'',cargo:'Membro da diretoria local'})}
  else if(b.dataset.sigoff){const k=b.dataset.sigoff;if(k[0]==='x'){o.sigExtra=(o.sigExtra||[]).filter(x=>'x'+x.id!==k)}else{(o.sigOff||(o.sigOff={}))[k]=true}if(o.sig)Reflect.deleteProperty(o.sig,k)}
@@ -1014,7 +1017,7 @@ function ataPdf(rec,title){
    if(s.v){try{doc.addImage(s.v.img,'PNG',x,yy,50,16.7)}catch(_){}yy+=18}
    doc.setDrawColor(70);doc.setLineWidth(0.3);doc.line(x,yy,x+75,yy);yy+=1;doc.setTextColor(0,0,0);
    const row=(t,r)=>{fnt(r);yy+=r.s*PT*1.05;doc.text(t,x,yy)};
-   row(s.nome||'Nome: ____________________',{b:true,s:16});row(s.cargo,{s:16});row('RG/RNE: ______________',{s:16});if(s.v)row(quandoSig(s.v),{i:true,s:14});yy+=2});
+   row(s.nome||'Nome: ____________________',{b:true,s:16});row(s.cargo,{s:16});row('RG/RNE: ______________',{s:16});yy+=2});
   });y=y0+hh}
  rec.forEach((e,i)=>{if(e.sig)sigs(e.sig);else para(e,rec[i+1]&&rec[i+1].sig?Math.max(...[0,1].map(k=>rec[i+1].sig.filter((_,j)=>j%2===k).reduce((a,s)=>a+blkH(s),0))):(e.o&&e.o.keep?25:0))});
  return doc.output('blob')}
@@ -1027,7 +1030,7 @@ function renderSigs(box,list,store,w,ro){
   return`<div class="sig"><div class="who"><b>${esc(s.nome||'(falta o nome)')}</b><span>${esc(s.cargo)}</span></div>`+
   (ro?'':`<div class="ed"><input data-sw="${w}" data-sk="${s.k}" data-sf="nome" value="${esc(s.nome||'')}" placeholder="Nome de quem assina" aria-label="Nome de quem assina como ${esc(s.cargo)}">${s.extra?`<input data-sw="${w}" data-sk="${s.k}" data-sf="cargo" value="${esc(s.cargo||'')}" placeholder="Cargo (ex.: Membro da diretoria local)" aria-label="Cargo">`:''}</div>`)+
   `<div class="pv">${ok?`<img src="${ok.img}" alt="Assinatura de ${esc(s.nome)}">`:'Ainda não assinou'}</div>`+
-  (ok?`<small class="lead" style="margin:0">${esc(quandoSig(ok))}</small>`:'')+(old?`<span class="warn">O nome mudou depois da assinatura. Assine de novo.</span>`:'')+
+  (ok?`<small class="lead" style="margin:0">${esc(quandoSig(ok,s))}</small>`:'')+(old?`<span class="warn">O nome mudou depois da assinatura. Assine de novo.</span>`:'')+
   (ro?'':`<div class="sb">${ok?`<button class="ghost" data-sigdel="${s.k}" data-sw="${w}">Apagar</button>`:`<button class="prim" data-sign="${s.k}" data-sw="${w}">Assinar na tela</button><button class="ghost" data-sigup="${s.k}" data-sw="${w}">Subir foto</button>`}<button class="ghost" data-sigoff="${s.k}" data-sw="${w}">${s.extra?'Remover':'Não esteve: tirar da ata'}</button></div>`)+'</div>'}).join('')+
  (ro?'':`<div class="sigx">${sigOffList(w).map(x=>`<span class="off">Fora da ata: ${esc(x.nome||x.cargo)} (${esc(x.cargo)})</span><button class="ghost" data-sigon="${x.k}" data-sw="${w}">Voltar</button>`).join('')}<button class="ghost" data-sigadd data-sw="${w}">+ Acrescentar quem assina</button></div>`)}
 function renderSigsE(){renderSigs($('#sigsE'),sigListE(),S.sig||{},'E',RO)}
@@ -1189,7 +1192,7 @@ async function makeAta(){
  // título
  p({t:'ATA DE ENTREGA DA CONGREGAÇÃO'+(I.cong?' DE '+I.cong.trim().toUpperCase():''),b:true,c:NAVYW,s:24},{jc:'center',af:2});
  p({t:'Igreja do Nome de Jesus · Região Centro-Sul',c:GOLDW},{jc:'center',af:2});
- p(['Ata nº ______ / SEC-REG-CS / ',dt?String(dt.getFullYear()):'20____']);
+ p([`Ata nº ${((S.cf||{}).num||'').trim()||'______'} / SEC-REG-CS / `,dt?String(dt.getFullYear()):'20____']);
  // abertura
  const quando=dt?(dt.getDate()===1?'Ao primeiro dia':`Aos ${ext(dt.getDate())} dias`)+` do mês de ${MESES[dt.getMonth()]} de ${anoExt(dt.getFullYear())}`:'Aos ______ dias do mês de ____________ de ________';
  p([`${quando}, às ${C.hora?C.hora.replace(':','h'):'______'} horas, depois do culto de Despedida, reuniram-se na Congregação ${(I.cong||'').trim()} da Igreja do Nome de Jesus${cidade?', em '+cidade:''}${I.distrito?', Distrito '+I.distrito.trim():''}, tendo como presidente ${pres||SL}, os abaixo assinados, para conferir e registrar a entrega da congregação.`]);
@@ -1284,7 +1287,7 @@ async function makePdf(){
  const kv=rows=>tbl(null,rows.filter(r=>r[1]!==''&&r[1]!=null),{columnStyles:{0:{fontStyle:'bold',cellWidth:66}},theme:'plain'});
  const para=t=>{if(!t)return;doc.setFont('helvetica','normal');doc.setFontSize(12.5);const L=doc.splitTextToSize(t,W-2*M);need(L.length*5.8+3);doc.text(L,M,y);y+=L.length*5.8+4};
  head();
- {const C=S.cf||{},dt=pd(C.data)||pd(I.despedida),pres=(C.diretoria||'').trim(),B='______';
+ {const C=S.cf||{},dt=pd(C.data)||pd(I.despedida),pres=(C.diretoria||'').trim(),B=(C.num||'').trim()||'______';
   doc.setFont('helvetica','bold');doc.setFontSize(12.5);doc.text(`Ata nº ${B} / SEC-REG-CS / ${dt?dt.getFullYear():'20__'}`,M,y);y+=7;
   para(`${dt?`Em ${dt.getDate()} de ${MESES[dt.getMonth()]} de ${dt.getFullYear()}`:'Em ____ de ____________ de ______'}${C.hora?', às '+C.hora.replace(':','h'):''}, na Congregação ${(I.cong||'').trim()} da Igreja do Nome de Jesus${I.cidade?', em '+I.cidade.trim():''}, reuniram-se${pres?', sob a presidência de '+pres+',':''} os abaixo assinados para conferir e registrar a entrega da congregação de ${(I.sai||'').trim()||'______'} a ${(I.entra||'').trim()||'______'}, por decisão da Diretoria da Região Centro-Sul${I.ata?' (Ata '+I.ata.trim()+(I.ataData?', de '+fd(I.ataData):'')+')':''} e conforme o Regulamento Interno, Art. 14, § 65. O que foi entregue e conferido fica registrado a seguir.`)}
  kv([['Congregação',I.cong],['Cidade / UF',I.cidade],['Distrito',I.distrito],['Supervisor do distrito',I.supervisor?(I.supervisor.trim()+(I.supPres==='nao'?' (não esteve na entrega)':'')):''],['Tipo',I.tipo],['Pastor que sai',[I.sai,CONDS[I.condSai]].filter(Boolean).join(' · ')],['Pastor que entra',[I.entra,CONDS[I.condEntra]].filter(Boolean).join(' · ')],['Pastor administrador',[I.adm,I.admTel].filter(Boolean).join(' · ')],['Despedida',fd(I.despedida)],['Posse',fd(I.posse)],['Ata da Diretoria',[I.ata,fd(I.ataData)].filter(Boolean).join(' · ')],['Tempo na congregação',I.tempo]]);
@@ -1319,7 +1322,7 @@ async function makePdf(){
  need(Math.max(...cols.map(c=>c.reduce((a,x)=>a+bh(x),0))));const y0=y;let ymax=y0;
  cols.forEach((c,k)=>{let yy=y0;const x=k?M+95:M;c.forEach(s2=>{if(s2.v){try{doc.addImage(s2.v.img,'PNG',x,yy,48,16)}catch(_){}yy+=17}else yy+=8;
   doc.setDrawColor(120);doc.line(x,yy,x+85,yy);doc.setTextColor(20,32,51);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(s2.nome||'Nome: ____________________',x,yy+5);doc.setFont('helvetica','normal');doc.text(s2.cargo,x,yy+10);
-  if(s2.v){doc.setFont('helvetica','italic');doc.setFontSize(10.5);doc.text(quandoSig(s2.v),x,yy+15)}else doc.text('RG/RNE: ____________________',x,yy+15);
+  doc.text('RG/RNE: ____________________',x,yy+15);
   yy+=17+2});ymax=Math.max(ymax,yy)});y=ymax;
  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(9.5);doc.setTextColor(120);doc.text(`Ata e Protocolo de Entrega · ${I.cong||''} · gerado em ${new Date().toLocaleDateString('pt-BR')} · página ${i} de ${n}`,M,292)}
  return doc.output('blob')}
